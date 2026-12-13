@@ -1,7 +1,6 @@
 import './styles.css';
 import { createGameController } from './game.controller.js';
 import { createDomRenderer } from './dom.js';
-import { decorateShipCell } from './ship.renderer.js';
 
 const game = createGameController();
 
@@ -19,7 +18,6 @@ const renderer = createDomRenderer({
   randomizeBtn,
   startBtn,
   resetBtn,
-  shipRenderer: { decorateShipCell },
   onRandomizeClick() {
     if (typeof game.randomizeFleet === 'function') {
       game.randomizeFleet();

@@ -1,4 +1,4 @@
-import { decorateShipCell } from './ship.renderer.js';
+import { renderFleetCanvas } from './ship.renderer.js';
 
 const BOARD_SIZE = 10;
 
@@ -8,9 +8,11 @@ export function createDomRenderer({
   statusEl,
   randomizeBtn,
   startBtn,
+  resetBtn,
   onEnemyCellClick,
   onRandomizeClick,
   onStartBattleClick,
+  onResetClick,
 }) {
   if (randomizeBtn && onRandomizeClick) {
     randomizeBtn.addEventListener('click', onRandomizeClick);
@@ -18,11 +20,34 @@ export function createDomRenderer({
   if (startBtn && onStartBattleClick) {
     startBtn.addEventListener('click', onStartBattleClick);
   }
+  if (resetBtn && onResetClick) {
+    resetBtn.addEventListener('click', onResetClick);
+  }
+
+  function ensureBoardLayers(container) {
+    let gridEl = container.querySelector('.board-grid');
+    let canvasEl = container.querySelector('.fleet-canvas');
+
+    if (!gridEl || !canvasEl) {
+      container.innerHTML = '';
+      gridEl = document.createElement('div');
+      gridEl.className = 'board-grid';
+
+      canvasEl = document.createElement('canvas');
+      canvasEl.className = 'fleet-canvas';
+
+      container.append(gridEl, canvasEl);
+    }
+
+    return { gridEl, canvasEl };
+  }
 
   function renderBoard(container, gameboard, { showShips, interactive }) {
-    container.innerHTML = '';
+    const { gridEl, canvasEl } = ensureBoardLayers(container);
+    gridEl.innerHTML = '';
+
     const missedSet = new Set(
-      gameboard.missedAttacks.map((c) => `${c.row},${c.col}`)
+      (gameboard.missedAttacks || []).map((c) => `${c.row},${c.col}`)
     );
     const hitSet = new Set(
       (gameboard.hits || []).map((c) => `${c.row},${c.col}`)
@@ -37,22 +62,8 @@ export function createDomRenderer({
         cell.dataset.col = String(col);
 
         const key = `${row},${col}`;
-        const ship = gameboard.getShipAt({ row, col });
         const isHit = hitSet.has(key);
         const isMissed = missedSet.has(key);
-        const isSunk = Boolean(
-          ship && typeof ship.isSunk === 'function' && ship.isSunk()
-        );
-
-        if (ship && (showShips || isSunk)) {
-          decorateShipCell(cell, gameboard, ship, row, col, isSunk);
-        }
-
-        if (isHit) {
-          cell.classList.add('hit');
-        } else if (isMissed) {
-          cell.classList.add('miss');
-        }
 
         if (interactive && !isHit && !isMissed) {
           cell.classList.add('targetable');
@@ -61,21 +72,19 @@ export function createDomRenderer({
           });
         }
 
-        container.appendChild(cell);
+        gridEl.appendChild(cell);
       }
     }
+
+    renderFleetCanvas(canvasEl, gameboard, { showShips });
   }
 
   function renderGame(game) {
     const isPlacement = game.phase === 'placement';
     statusEl.textContent = game.statusMessage;
 
-    if (randomizeBtn) {
-      randomizeBtn.disabled = !isPlacement;
-    }
-    if (startBtn) {
-      startBtn.disabled = !isPlacement;
-    }
+    if (randomizeBtn) randomizeBtn.disabled = !isPlacement;
+    if (startBtn) startBtn.disabled = !isPlacement;
 
     renderBoard(playerBoardEl, game.human.gameboard, {
       showShips: true,

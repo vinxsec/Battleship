@@ -12,7 +12,9 @@
   --text-muted: #94a3b8;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -108,15 +110,31 @@ section h2 {
 }
 
 .board {
-  display: grid;
-  grid-template-columns: repeat(10, 2.25rem);
-  grid-template-rows: repeat(10, 2.25rem);
-  gap: 2px;
+  position: relative;
   padding: 6px;
   background-color: rgba(6, 18, 30, 0.9);
   border: 2px solid rgba(56, 189, 248, 0.45);
   border-radius: 6px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+
+.board-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(10, 2.25rem);
+  grid-template-rows: repeat(10, 2.25rem);
+  gap: 2px;
+}
+
+.fleet-canvas {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
+  pointer-events: none;
+  z-index: 2;
 }
 
 .cell {
@@ -144,16 +162,16 @@ section h2 {
   border-color: var(--sonar-cyan);
 }
 
+/* Keep base cell water clean when canvas draws the ship; fallback if canvas isn't used */
 .cell.has-ship {
-  background-color: var(--hull-steel);
-  border-color: var(--hull-border);
+  background-color: var(--ocean-deep);
+  border-color: rgba(56, 189, 248, 0.16);
 }
 
 .cell.hit {
-  background-color: var(--hit-crimson);
+  background-color: rgba(239, 68, 68, 0.25);
   border-color: #fca5a5;
   color: #ffffff;
-  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.45);
 }
 
 .cell.miss {
