@@ -4,12 +4,26 @@ export function createDomRenderer({
   playerBoardEl,
   enemyBoardEl,
   statusEl,
+  randomizeBtn,
+  startBtn,
   onEnemyCellClick,
+  onRandomizeClick,
+  onStartBattleClick,
 }) {
+  if (randomizeBtn && onRandomizeClick) {
+    randomizeBtn.addEventListener('click', onRandomizeClick);
+  }
+  if (startBtn && onStartBattleClick) {
+    startBtn.addEventListener('click', onStartBattleClick);
+  }
+
   function renderBoard(container, gameboard, { showShips, interactive }) {
     container.innerHTML = '';
     const missedSet = new Set(
       gameboard.missedAttacks.map((c) => `${c.row},${c.col}`)
+    );
+    const hitSet = new Set(
+      (gameboard.hits || []).map((c) => `${c.row},${c.col}`)
     );
 
     for (let row = 0; row < BOARD_SIZE; row += 1) {
@@ -20,13 +34,18 @@ export function createDomRenderer({
         cell.dataset.row = String(row);
         cell.dataset.col = String(col);
 
+        const key = `${row},${col}`;
         const ship = gameboard.getShipAt({ row, col });
-        const isMissed = missedSet.has(`${row},${col}`);
+        const isHit = hitSet.has(key);
+        const isMissed = missedSet.has(key);
 
         if (ship && showShips) {
           cell.classList.add('has-ship');
         }
-        if (isMissed) {
+        if (isHit) {
+          cell.classList.add('hit');
+          cell.textContent = '✕';
+        } else if (isMissed) {
           cell.classList.add('miss');
           cell.textContent = '•';
         }
@@ -42,14 +61,23 @@ export function createDomRenderer({
   }
 
   function renderGame(game) {
+    const isPlacement = game.phase === 'placement';
     statusEl.textContent = game.statusMessage;
+
+    if (randomizeBtn) {
+      randomizeBtn.disabled = !isPlacement;
+    }
+    if (startBtn) {
+      startBtn.disabled = !isPlacement;
+    }
+
     renderBoard(playerBoardEl, game.human.gameboard, {
       showShips: true,
       interactive: false,
     });
     renderBoard(enemyBoardEl, game.computer.gameboard, {
       showShips: false,
-      interactive: game.winner === null && game.currentTurn === 'human',
+      interactive: game.phase === 'battle' && game.currentTurn === 'human',
     });
   }
 
