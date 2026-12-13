@@ -1,3 +1,5 @@
+import { decorateShipCell } from './ship.renderer.js';
+
 const BOARD_SIZE = 10;
 
 export function createDomRenderer({
@@ -38,18 +40,22 @@ export function createDomRenderer({
         const ship = gameboard.getShipAt({ row, col });
         const isHit = hitSet.has(key);
         const isMissed = missedSet.has(key);
+        const isSunk = Boolean(
+          ship && typeof ship.isSunk === 'function' && ship.isSunk()
+        );
 
-        if (ship && showShips) {
-          cell.classList.add('has-ship');
+        if (ship && (showShips || isSunk)) {
+          decorateShipCell(cell, gameboard, ship, row, col, isSunk);
         }
+
         if (isHit) {
           cell.classList.add('hit');
-          cell.textContent = '✕';
         } else if (isMissed) {
           cell.classList.add('miss');
-          cell.textContent = '•';
         }
-        if (interactive) {
+
+        if (interactive && !isHit && !isMissed) {
+          cell.classList.add('targetable');
           cell.addEventListener('click', () => {
             onEnemyCellClick({ row, col });
           });

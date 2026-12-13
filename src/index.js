@@ -1,18 +1,25 @@
 import './styles.css';
 import { createGameController } from './game.controller.js';
 import { createDomRenderer } from './dom.js';
+import { decorateShipCell } from './ship.renderer.js';
 
 const game = createGameController();
 
+const playerBoardEl = document.querySelector('#player-board');
+const enemyBoardEl = document.querySelector('#enemy-board');
+const statusEl = document.querySelector('#status');
 const randomizeBtn = document.querySelector('#randomize-btn');
 const startBtn = document.querySelector('#start-battle-btn');
+const resetBtn = document.querySelector('#reset-btn');
 
 const renderer = createDomRenderer({
-  playerBoardEl: document.querySelector('#player-board'),
-  enemyBoardEl: document.querySelector('#enemy-board'),
-  statusEl: document.querySelector('#status'),
+  playerBoardEl,
+  enemyBoardEl,
+  statusEl,
   randomizeBtn,
   startBtn,
+  resetBtn,
+  shipRenderer: { decorateShipCell },
   onRandomizeClick() {
     if (typeof game.randomizeFleet === 'function') {
       game.randomizeFleet();
@@ -22,6 +29,15 @@ const renderer = createDomRenderer({
   onStartBattleClick() {
     if (typeof game.startBattle === 'function') {
       game.startBattle();
+      renderer.renderGame(game);
+    }
+  },
+  onResetClick() {
+    if (typeof game.resetGame === 'function') {
+      game.resetGame();
+      renderer.renderGame(game);
+    } else if (typeof game.restart === 'function') {
+      game.restart();
       renderer.renderGame(game);
     }
   },
