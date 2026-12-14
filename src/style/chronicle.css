@@ -1,0 +1,79 @@
+.vn-chronicle {
+  width: 100%;
+  max-width: 780px;
+  padding: 1rem 1.4rem 1.15rem;
+  transform: rotate(-0.5deg);
+  background:
+    radial-gradient(circle at 12% 15%, rgba(252, 211, 77, 0.12), transparent 45%),
+    radial-gradient(circle at 90% 80%, rgba(125, 211, 252, 0.09), transparent 50%),
+    linear-gradient(170deg, rgba(22, 27, 39, 0.96), rgba(6, 9, 15, 0.98));
+  border: 2px solid var(--gothic-brass);
+  border-radius: 18px 5px 22px 6px / 6px 18px 5px 22px;
+  box-shadow:
+    0 18px 36px rgba(0, 0, 0, 0.88),
+    inset 0 0 24px rgba(0, 0, 0, 0.85);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.vn-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid rgba(212, 163, 56, 0.35);
+}
+
+.vn-speaker {
+  font-family: 'Cinzel Decorative', Georgia, serif;
+  font-size: 0.92rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--lantern-gold);
+  text-shadow: 0 0 12px rgba(252, 211, 77, 0.28);
+}
+
+.vn-mood {
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--moon-mist);
+  padding: 0.12rem 0.65rem;
+  border: 1px solid rgba(125, 211, 252, 0.35);
+  border-radius: 999px;
+  background: rgba(125, 211, 252, 0.08);
+}
+
+.vn-dialogue {
+  font-size: 1.18rem;
+  line-height: 1.48;
+  color: var(--bone-ink);
+  font-style: italic;
+}
+
+.vn-roster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding-top: 0.25rem;
+}
+
+.vn-vessel-pill {
+  font-family: 'Cinzel Decorative', Georgia, serif;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  padding: 0.24rem 0.6rem;
+  border-radius: 8px 2px 9px 2px;
+  border: 1px solid rgba(212, 163, 56, 0.45);
+  background: rgba(15, 20, 30, 0.9);
+  color: var(--bone-ink);
+}
+
+.vn-vessel-pill.is-sunk {
+  border-color: rgba(220, 38, 38, 0.75);
+  background: rgba(127, 29, 29, 0.35);
+  color: #fca5a5;
+  text-decoration: line-through;
+}

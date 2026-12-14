@@ -1,337 +1,293 @@
-const BOARD_SIZE = 10;
+import * as THREE from 'three';
 
-function getVesselSpec(length) {
-  if (length >= 5) {
-    return { kind: 'carrier', label: 'CARRIER' };
-  }
-  if (length === 4) {
-    return { kind: 'battleship', label: 'BATTLESHIP' };
-  }
-  if (length === 3) {
-    return { kind: 'cruiser', label: 'CRUISER' };
-  }
-  return { kind: 'destroyer', label: 'DESTROYER' };
+function getShipLength(ship) {
+  if (!ship) return 1;
+  if (typeof ship.length === 'number') return ship.length;
+  if (Array.isArray(ship.coords)) return ship.coords.length;
+  return 1;
 }
 
-export function extractVessels(gameboard) {
-  const vesselMap = new Map();
+function getShipOrientation(coords, fallbackShip) {
+  if (Array.isArray(coords) && coords.length > 1) {
+    const first = coords[0];
+    const second = coords[1];
+    if (first.row !== second.row) return 'vertical';
+    if (first.col !== second.col) return 'horizontal';
+  }
+  if (fallbackShip?.orientation === 'vertical' || fallbackShip?.direction === 'vertical') {
+    return 'vertical';
+  }
+  return 'horizontal';
+}
 
-  for (let row = 0; row < BOARD_SIZE; row += 1) {
-    for (let col = 0; col < BOARD_SIZE; col += 1) {
-      const ship = gameboard.getShipAt({ row, col });
-      if (!ship) continue;
+export function extractVessels(source, boardSize = 10) {
+  if (!source) return [];
 
-      if (!vesselMap.has(ship)) {
-        vesselMap.set(ship, {
-          ship,
-          coords: [],
-          minRow: row,
-          maxRow: row,
-          minCol: col,
-          maxCol: col,
-        });
+  if (Array.isArray(source)) {
+    return source;
+  }
+
+  if (Array.isArray(source.placements)) {
+    return source.placements.map(({ ship, coords }) => ({
+      ship,
+      row: coords?.[0]?.row ?? 0,
+      col: coords?.[0]?.col ?? 0,
+      length: coords?.length ?? getShipLength(ship),
+      orientation: getShipOrientation(coords, ship),
+      coords: coords ?? [],
+      isSunk: typeof ship?.isSunk === 'function' ? () => ship.isSunk() : () => Boolean(ship?.sunk),
+    }));
+  }
+
+  if (typeof source.getShipAt === 'function') {
+    const grouped = new Map();
+
+    for (let row = 0; row < boardSize; row += 1) {
+      for (let col = 0; col < boardSize; col += 1) {
+        const ship = source.getShipAt({ row, col });
+        if (!ship) continue;
+
+        if (!grouped.has(ship)) {
+          grouped.set(ship, {
+            ship,
+            coords: [],
+            isSunk:
+              typeof ship.isSunk === 'function'
+                ? () => ship.isSunk()
+                : () => Boolean(ship.sunk),
+          });
+        }
+        grouped.get(ship).coords.push({ row, col });
       }
-
-      const entry = vesselMap.get(ship);
-      entry.coords.push({ row, col });
-      if (row < entry.minRow) entry.minRow = row;
-      if (row > entry.maxRow) entry.maxRow = row;
-      if (col < entry.minCol) entry.minCol = col;
-      if (col > entry.maxCol) entry.maxCol = col;
     }
+
+    return Array.from(grouped.values()).map((entry) => {
+      const sorted = [...entry.coords].sort((a, b) =>
+        a.row === b.row ? a.col - b.col : a.row - b.row
+      );
+      const start = sorted[0] ?? { row: 0, col: 0 };
+      return {
+        ship: entry.ship,
+        row: start.row,
+        col: start.col,
+        length: getShipLength(entry.ship) || sorted.length,
+        orientation: getShipOrientation(sorted, entry.ship),
+        coords: sorted,
+        isSunk: entry.isSunk,
+      };
+    });
   }
 
-  return Array.from(vesselMap.values()).map((entry) => {
-    const length = entry.coords.length;
-    const isVertical = entry.maxRow > entry.minRow;
-    const isSunk = Boolean(
-      typeof entry.ship.isSunk === 'function' && entry.ship.isSunk()
+  if (Array.isArray(source.ships)) return source.ships;
+  if (Array.isArray(source.vessels)) return source.vessels;
+  return [];
+}
+
+const HULL_PALETTES = [
+  { hull: 0x8b5a2b, deck: 0xc8963e, trim: 0xf3c669, accent: 0x38bdf8 },
+  { hull: 0x2b4c65, deck: 0x527996, trim: 0x7dd3fc, accent: 0xf59e0b },
+  { hull: 0x3b4252, deck: 0x64748b, trim: 0xeab308, accent: 0xef4444 },
+  { hull: 0x5c3a21, deck: 0xb45309, trim: 0xfbbf24, accent: 0x38bdf8 },
+];
+
+function build3dShipMesh(length, palette, sunk) {
+  const group = new THREE.Group();
+
+  const totalLen = length * 0.86;
+  const beam = 0.52;
+  const hullHeight = 0.24;
+
+  const hullMat = new THREE.MeshStandardMaterial({
+    color: sunk ? 0x7f1d1d : palette.hull,
+    roughness: 0.45,
+    metalness: 0.65,
+  });
+  const deckMat = new THREE.MeshStandardMaterial({
+    color: sunk ? 0x991b1b : palette.deck,
+    roughness: 0.35,
+    metalness: 0.75,
+  });
+  const trimMat = new THREE.MeshStandardMaterial({
+    color: sunk ? 0xef4444 : palette.trim,
+    roughness: 0.25,
+    metalness: 0.85,
+  });
+
+  // Main midship hull block (aligned along +X so +X is bow, -X is stern)
+  const midLen = Math.max(0.3, totalLen - beam * 1.15);
+  const midHull = new THREE.Mesh(new THREE.BoxGeometry(midLen, hullHeight, beam), hullMat);
+  midHull.position.set(-beam * 0.2, hullHeight * 0.5, 0);
+  midHull.castShadow = true;
+  midHull.receiveShadow = true;
+  group.add(midHull);
+
+  // Tapered pointed bow cone/wedge pointing toward +X
+  const bowLen = beam * 0.95;
+  const bowGeo = new THREE.ConeGeometry(beam * 0.52, bowLen, 4);
+  bowGeo.rotateZ(-Math.PI / 2);
+  bowGeo.rotateX(Math.PI / 4);
+  const bowMesh = new THREE.Mesh(bowGeo, hullMat);
+  bowMesh.scale.set(1, hullHeight / (beam * 0.52), 1);
+  bowMesh.position.set(midLen * 0.5 - beam * 0.2 + bowLen * 0.42, hullHeight * 0.5, 0);
+  bowMesh.castShadow = true;
+  group.add(bowMesh);
+
+  // Stern taper & rudder fin
+  const sternGeo = new THREE.ConeGeometry(beam * 0.46, beam * 0.65, 4);
+  sternGeo.rotateZ(Math.PI / 2);
+  sternGeo.rotateX(Math.PI / 4);
+  const sternMesh = new THREE.Mesh(sternGeo, hullMat);
+  sternMesh.scale.set(1, hullHeight / (beam * 0.46), 1);
+  sternMesh.position.set(-midLen * 0.5 - beam * 0.2 - beam * 0.28, hullHeight * 0.5, 0);
+  sternMesh.castShadow = true;
+  group.add(sternMesh);
+
+  // Raised deck plank
+  const deckMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(midLen * 0.92, 0.04, beam * 0.82),
+    deckMat
+  );
+  deckMesh.position.set(-beam * 0.2, hullHeight + 0.02, 0);
+  group.add(deckMesh);
+
+  // Bridge / Conning Superstructure
+  const bridgeW = Math.min(0.42, midLen * 0.36);
+  const bridgeH = 0.2;
+  const bridgeD = beam * 0.48;
+  const bridgeMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(bridgeW, bridgeH, bridgeD),
+    deckMat
+  );
+  bridgeMesh.position.set(-beam * 0.12, hullHeight + 0.04 + bridgeH * 0.5, 0);
+  bridgeMesh.castShadow = true;
+  group.add(bridgeMesh);
+
+  // Mast & radar/lantern bar
+  const mastH = 0.26;
+  const mastMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.02, 0.03, mastH, 8),
+    trimMat
+  );
+  mastMesh.position.set(-beam * 0.12, hullHeight + 0.04 + bridgeH + mastH * 0.5, 0);
+  group.add(mastMesh);
+
+  const yardarm = new THREE.Mesh(
+    new THREE.BoxGeometry(0.025, 0.025, beam * 0.68),
+    trimMat
+  );
+  yardarm.position.set(-beam * 0.12, hullHeight + 0.04 + bridgeH + mastH * 0.72, 0);
+  group.add(yardarm);
+
+  // Forward & aft turret barrels for larger ships
+  if (length >= 3) {
+    const turret = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.07, 0.08, 0.1, 10),
+      trimMat
     );
+    turret.position.set(midLen * 0.28, hullHeight + 0.07, 0);
+    group.add(turret);
 
-    return {
-      ship: entry.ship,
-      coords: entry.coords,
-      row: entry.minRow,
-      col: entry.minCol,
-      length,
-      orientation: isVertical ? 'vertical' : 'horizontal',
-      spec: getVesselSpec(length),
-      isSunk,
-    };
-  });
-}
-
-function drawWake(ctx, lenPx, beamPx, isSunk) {
-  if (isSunk) return;
-
-  ctx.save();
-  // Stern is at x = -lenPx * 0.46 after orienting bow toward +x
-  const sternX = -lenPx * 0.46;
-
-  ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
-  ctx.lineWidth = 1.5;
-
-  ctx.beginPath();
-  ctx.moveTo(sternX, -beamPx * 0.18);
-  ctx.quadraticCurveTo(sternX - 10, -beamPx * 0.42, sternX - 18, -beamPx * 0.65);
-  ctx.moveTo(sternX, beamPx * 0.18);
-  ctx.quadraticCurveTo(sternX - 10, beamPx * 0.42, sternX - 18, beamPx * 0.65);
-  ctx.stroke();
-
-  ctx.fillStyle = 'rgba(224, 242, 254, 0.35)';
-  ctx.beginPath();
-  ctx.ellipse(sternX - 4, 0, 5, beamPx * 0.24, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawHullPath(ctx, lenPx, beamPx) {
-  const halfL = lenPx * 0.46;
-  const halfB = beamPx * 0.44;
-  const bowTipX = lenPx * 0.5;
-  const sternX = -halfL;
-  const shoulderX = halfL * 0.45;
-
-  ctx.beginPath();
-  // Start at stern top-right
-  ctx.moveTo(sternX, -halfB * 0.86);
-  // Top sheer line curving toward bow shoulder
-  ctx.bezierCurveTo(
-    0,
-    -halfB,
-    shoulderX * 0.65,
-    -halfB * 0.92,
-    shoulderX,
-    -halfB * 0.68
-  );
-  // Sharp pointed prow
-  ctx.quadraticCurveTo(bowTipX * 0.82, -halfB * 0.28, bowTipX, 0);
-  ctx.quadraticCurveTo(bowTipX * 0.82, halfB * 0.28, shoulderX, halfB * 0.68);
-  // Bottom sheer line curving back to stern
-  ctx.bezierCurveTo(
-    shoulderX * 0.65,
-    halfB * 0.92,
-    0,
-    halfB,
-    sternX,
-    halfB * 0.86
-  );
-  // Stern transom
-  ctx.lineTo(sternX, -halfB * 0.86);
-  ctx.closePath();
-}
-
-function drawTurret(ctx, x, y, radius, barrelAngle, barrelLength, isSunk) {
-  ctx.save();
-  ctx.translate(x, y);
-
-  // Twin or single gun barrel
-  ctx.save();
-  ctx.rotate(barrelAngle);
-  ctx.fillStyle = isSunk ? '#292524' : '#cbd5e1';
-  ctx.strokeStyle = '#0f172a';
-  ctx.lineWidth = 1;
-  ctx.fillRect(0, -1.4, barrelLength, 2.8);
-  ctx.strokeRect(0, -1.4, barrelLength, 2.8);
-  ctx.restore();
-
-  // Armored turret dome
-  ctx.beginPath();
-  ctx.arc(0, 0, radius, 0, Math.PI * 2);
-  ctx.fillStyle = isSunk ? '#44403c' : '#94a3b8';
-  ctx.fill();
-  ctx.lineWidth = 1.2;
-  ctx.strokeStyle = '#0f172a';
-  ctx.stroke();
-
-  ctx.restore();
-}
-
-function drawVessel(ctx, vessel, cellW, cellH) {
-  const { row, col, length, orientation, spec, isSunk } = vessel;
-
-  const spanW = orientation === 'horizontal' ? length * cellW : cellW;
-  const spanH = orientation === 'vertical' ? length * cellH : cellH;
-
-  const centerX = col * cellW + spanW / 2;
-  const centerY = row * cellH + spanH / 2;
-
-  const lenPx = Math.max(spanW, spanH) - 6;
-  const beamPx = Math.min(spanW, spanH) - 8;
-
-  ctx.save();
-  ctx.translate(centerX, centerY);
-
-  // Point bow right (+X) for horizontal, or up (-Y -> rotate -90deg) for vertical
-  if (orientation === 'vertical') {
-    ctx.rotate(-Math.PI / 2);
+    const barrel = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.018, 0.022, 0.22, 8),
+      trimMat
+    );
+    barrel.rotation.z = -Math.PI / 2;
+    barrel.position.set(midLen * 0.28 + 0.11, hullHeight + 0.08, 0);
+    group.add(barrel);
   }
 
-  drawWake(ctx, lenPx, beamPx, isSunk);
-
-  // Drop shadow on water
-  ctx.save();
-  ctx.translate(0, 3);
-  drawHullPath(ctx, lenPx, beamPx);
-  ctx.fillStyle = 'rgba(2, 6, 23, 0.65)';
-  ctx.fill();
-  ctx.restore();
-
-  // Hull gradient
-  drawHullPath(ctx, lenPx, beamPx);
-  const hullGrad = ctx.createLinearGradient(0, -beamPx * 0.5, 0, beamPx * 0.5);
-  if (isSunk) {
-    hullGrad.addColorStop(0, '#292524');
-    hullGrad.addColorStop(0.5, '#57534e');
-    hullGrad.addColorStop(1, '#1c1917');
-  } else {
-    hullGrad.addColorStop(0, '#1e293b');
-    hullGrad.addColorStop(0.25, '#64748b');
-    hullGrad.addColorStop(0.5, '#cbd5e1');
-    hullGrad.addColorStop(0.78, '#475569');
-    hullGrad.addColorStop(1, '#0f172a');
-  }
-  ctx.fillStyle = hullGrad;
-  ctx.fill();
-
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = isSunk ? '#ef4444' : 'rgba(241, 245, 249, 0.7)';
-  ctx.stroke();
-
-  // Deck details by vessel type
-  if (spec.kind === 'carrier') {
-    // Flight deck & runway markings
-    ctx.fillStyle = isSunk ? '#27272a' : '#334155';
-    ctx.fillRect(-lenPx * 0.36, -beamPx * 0.32, lenPx * 0.74, beamPx * 0.64);
-
-    ctx.strokeStyle = isSunk ? '#7f1d1d' : 'rgba(250, 204, 21, 0.75)';
-    ctx.setLineDash([5, 4]);
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(-lenPx * 0.3, 0);
-    ctx.lineTo(lenPx * 0.32, 0);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Offset island bridge superstructure
-    ctx.fillStyle = isSunk ? '#1c1917' : '#94a3b8';
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 1.2;
-    ctx.fillRect(-lenPx * 0.06, -beamPx * 0.42, lenPx * 0.18, beamPx * 0.16);
-    ctx.strokeRect(-lenPx * 0.06, -beamPx * 0.42, lenPx * 0.18, beamPx * 0.16);
-  } else {
-    // Inner deck plating
-    ctx.fillStyle = isSunk ? '#292524' : '#475569';
-    ctx.fillRect(-lenPx * 0.32, -beamPx * 0.26, lenPx * 0.62, beamPx * 0.52);
-
-    // Command bridge / conning tower
-    const bridgeW = Math.max(8, lenPx * 0.16);
-    const bridgeH = Math.max(6, beamPx * 0.42);
-    ctx.fillStyle = isSunk ? '#1c1917' : '#e2e8f0';
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 1.2;
-    ctx.fillRect(-bridgeW * 0.4, -bridgeH / 2, bridgeW, bridgeH);
-    ctx.strokeRect(-bridgeW * 0.4, -bridgeH / 2, bridgeW, bridgeH);
-
-    // Forward & aft turrets
-    const turretR = Math.max(2.6, Math.min(4.5, beamPx * 0.14));
-    const barrelLen = Math.max(5, lenPx * 0.11);
-    drawTurret(ctx, lenPx * 0.22, 0, turretR, 0, barrelLen, isSunk);
-
-    if (length >= 3) {
-      drawTurret(ctx, -lenPx * 0.26, 0, turretR * 0.9, Math.PI, barrelLen * 0.9, isSunk);
-    }
+  if (sunk) {
+    group.rotation.z = 0.18;
+    group.position.y -= 0.05;
   }
 
-  ctx.restore();
+  return group;
 }
 
-function drawHitsAndMisses(ctx, gameboard, cellW, cellH) {
-  const hitSet = new Set((gameboard.hits || []).map((c) => `${c.row},${c.col}`));
-  const missSet = new Set((gameboard.missedAttacks || []).map((c) => `${c.row},${c.col}`));
+const scenesByCanvas = new WeakMap();
 
-  missSet.forEach((key) => {
-    const [r, c] = key.split(',').map(Number);
-    const cx = (c + 0.5) * cellW;
-    const cy = (r + 0.5) * cellH;
-    const radius = Math.min(cellW, cellH) * 0.26;
+function getOrCreateScene(canvas, boardSize) {
+  let ctxState = scenesByCanvas.get(canvas);
+  if (ctxState) return ctxState;
 
-    ctx.save();
-    ctx.strokeStyle = 'rgba(186, 230, 253, 0.75)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.fillStyle = 'rgba(224, 242, 254, 0.25)';
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius * 0.55, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: true,
   });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-  hitSet.forEach((key) => {
-    const [r, c] = key.split(',').map(Number);
-    const cx = (c + 0.5) * cellW;
-    const cy = (r + 0.5) * cellH;
-    const radius = Math.min(cellW, cellH) * 0.34;
+  const scene = new THREE.Scene();
 
-    ctx.save();
-    const grad = ctx.createRadialGradient(cx, cy, 1, cx, cy, radius * 1.25);
-    grad.addColorStop(0, '#fef08a');
-    grad.addColorStop(0.45, '#f97316');
-    grad.addColorStop(0.8, '#dc2626');
-    grad.addColorStop(1, 'rgba(69, 10, 10, 0)');
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+  camera.position.set(0, boardSize * 0.92, boardSize * 0.82);
+  camera.lookAt(0, 0, 0);
 
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius * 1.25, 0, Math.PI * 2);
-    ctx.fill();
+  const ambient = new THREE.AmbientLight(0xdbeafe, 0.75);
+  scene.add(ambient);
 
-    // Impact cross
-    ctx.strokeStyle = '#fffbeb';
-    ctx.lineWidth = 2;
-    const d = radius * 0.55;
-    ctx.beginPath();
-    ctx.moveTo(cx - d, cy - d);
-    ctx.lineTo(cx + d, cy + d);
-    ctx.moveTo(cx + d, cy - d);
-    ctx.lineTo(cx - d, cy + d);
-    ctx.stroke();
-    ctx.restore();
-  });
+  const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.85);
+  dirLight.position.set(6, 12, 7);
+  dirLight.castShadow = true;
+  scene.add(dirLight);
+
+  const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.75);
+  rimLight.position.set(-7, 5, -6);
+  scene.add(rimLight);
+
+  const shipsGroup = new THREE.Group();
+  scene.add(shipsGroup);
+
+  ctxState = { renderer, scene, camera, shipsGroup };
+  scenesByCanvas.set(canvas, ctxState);
+  return ctxState;
 }
 
-export function renderFleetCanvas(canvas, gameboard, { showShips }) {
+export function renderFleetCanvas(canvas, source = [], boardSize = 10) {
   if (!canvas) return;
 
-  const rect = canvas.getBoundingClientRect();
-  const width = rect.width || canvas.parentElement?.clientWidth || 340;
-  const height = rect.height || canvas.parentElement?.clientHeight || 340;
-  const dpr = window.devicePixelRatio || 1;
+  const boardEl = canvas.parentElement;
+  const gridEl = boardEl ? boardEl.querySelector('.board-grid') : null;
+  const rect = (gridEl || canvas).getBoundingClientRect();
+  const cssW = Math.max(120, Math.round(rect.width || canvas.clientWidth || 380));
+  const cssH = Math.max(120, Math.round(rect.height || canvas.clientHeight || 380));
 
-  if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
+  const { renderer, scene, camera, shipsGroup } = getOrCreateScene(canvas, boardSize);
+
+  renderer.setSize(cssW, cssH, false);
+  camera.aspect = cssW / cssH;
+  camera.updateProjectionMatrix();
+
+  while (shipsGroup.children.length > 0) {
+    shipsGroup.remove(shipsGroup.children[0]);
   }
 
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  const vessels = extractVessels(source, boardSize);
+  const half = boardSize / 2;
 
-  ctx.save();
-  ctx.scale(dpr, dpr);
-  ctx.clearRect(0, 0, width, height);
+  vessels.forEach((vessel, idx) => {
+    const len = Math.max(1, vessel.length || getShipLength(vessel.ship));
+    const isVertical = vessel.orientation === 'vertical';
+    const row = vessel.row ?? 0;
+    const col = vessel.col ?? 0;
+    const sunk = typeof vessel.isSunk === 'function' ? vessel.isSunk() : Boolean(vessel.sunk);
 
-  const cellW = width / BOARD_SIZE;
-  const cellH = height / BOARD_SIZE;
+    const palette = HULL_PALETTES[idx % HULL_PALETTES.length];
+    const shipMesh = build3dShipMesh(len, palette, sunk);
 
-  const vessels = extractVessels(gameboard);
-  vessels.forEach((vessel) => {
-    if (showShips || vessel.isSunk) {
-      drawVessel(ctx, vessel, cellW, cellH);
+    // Center the ship across its occupied grid cells in world coordinates
+    const centerCol = isVertical ? col + 0.5 : col + len / 2;
+    const centerRow = isVertical ? row + len / 2 : row + 0.5;
+
+    shipMesh.position.set(centerCol - half, 0.04, centerRow - half);
+    if (isVertical) {
+      shipMesh.rotation.y = Math.PI / 2;
     }
+
+    shipsGroup.add(shipMesh);
   });
 
-  drawHitsAndMisses(ctx, gameboard, cellW, cellH);
-  ctx.restore();
+  renderer.render(scene, camera);
 }

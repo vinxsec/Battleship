@@ -1,28 +1,31 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Battleship</title>
-</head>
-<body>
-  <main>
-    <h1>Battleship</h1>
-    <p id="status"></p>
-    <div class="controls">
-      <button id="randomize-btn" type="button">Randomize Fleet</button>
-      <button id="start-battle-btn" type="button">Start Battle</button>
-    </div>
-    <div class="boards">
-      <section>
-        <h2>Your Waters</h2>
-        <div id="player-board" class="board"></div>
-      </section>
-      <section>
-        <h2>Enemy Waters</h2>
-        <div id="enemy-board" class="board"></div>
-      </section>
-    </div>
-  </main>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nautilus — 20,000 Leagues</title>
+  </head>
+  <body>
+    <main>
+      <h1>20,000 Leagues: Hunt of the Nautilus</h1>
+      <p id="status" role="status" aria-live="polite">
+        Chart Captain Nemo's fleet and prepare for the abyss.
+      </p>
+      <div class="controls">
+        <button type="button" id="randomize-btn">Chart Fleet</button>
+        <button type="button" id="start-battle-btn">Dive & Engage</button>
+        <button type="button" id="reset-btn">Surface & Reset</button>
+      </div>
+      <div class="boards">
+        <section>
+          <h2>Nautilus & Allied Craft</h2>
+          <div id="player-board" class="board"></div>
+        </section>
+        <section>
+          <h2>Hostile Waters</h2>
+          <div id="enemy-board" class="board"></div>
+        </section>
+      </div>
+    </main>
+  </body>
 </html>

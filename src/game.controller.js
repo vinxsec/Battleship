@@ -9,6 +9,7 @@ const DEFAULT_HUMAN_FLEET = [
   { length: 3, start: { row: 6, col: 6 }, orientation: 'horizontal' },
   { length: 2, start: { row: 8, col: 0 }, orientation: 'horizontal' },
 ];
+const SAVE_STORAGE_KEY = 'battleship_nautilus_save_v1';
 
 function generateRandomFleet(lengths = FLEET_LENGTHS) {
   const tempBoard = createPlayer('human').gameboard;
@@ -44,8 +45,15 @@ function generateRandomFleet(lengths = FLEET_LENGTHS) {
 }
 
 export function createGameController(lengths = FLEET_LENGTHS) {
-  const human = createPlayer('human');
-  const computer = createPlayer('computer');
+  let human = createPlayer('human');
+  let computer = createPlayer('computer');
+  let humanFleetSpecs = DEFAULT_HUMAN_FLEET.map((s) => ({ ...s, start: { ...s.start } }));
+  let computerFleetSpecs = generateRandomFleet(lengths);
+
+  let phase = 'placement'; // 'placement' | 'battle' | 'gameover'
+  let currentTurn = 'human';
+  let winner = null;
+  let statusMessage = 'Place or randomize your fleet, then click Start Game.';
 
   function applyFleet(player, fleetSpecs) {
     for (const spec of fleetSpecs) {
@@ -53,23 +61,31 @@ export function createGameController(lengths = FLEET_LENGTHS) {
     }
   }
 
-  applyFleet(human, DEFAULT_HUMAN_FLEET);
-  applyFleet(computer, generateRandomFleet(lengths));
+  function initMatch(customHumanSpecs = DEFAULT_HUMAN_FLEET) {
+    human = createPlayer('human');
+    computer = createPlayer('computer');
+    humanFleetSpecs = customHumanSpecs.map((s) => ({ ...s, start: { ...s.start } }));
+    computerFleetSpecs = generateRandomFleet(lengths);
+    applyFleet(human, humanFleetSpecs);
+    applyFleet(computer, computerFleetSpecs);
+    phase = 'placement';
+    currentTurn = 'human';
+    winner = null;
+    statusMessage = 'Place or randomize your fleet, then click Start Game.';
+  }
 
-  let phase = 'placement'; // 'placement' | 'battle' | 'gameover'
-  let currentTurn = 'human';
-  let winner = null;
-  let statusMessage =
-    'Place or randomize your fleet, then click Start Battle.';
+  initMatch(DEFAULT_HUMAN_FLEET);
 
   function randomizeHumanFleet() {
     if (phase !== 'placement') {
       return false;
     }
     const freshHuman = createPlayer('human');
-    applyFleet(freshHuman, generateRandomFleet(lengths));
+    const nextSpecs = generateRandomFleet(lengths);
+    applyFleet(freshHuman, nextSpecs);
     human.gameboard = freshHuman.gameboard;
-    statusMessage = 'Randomized your fleet. Click Start Battle when ready.';
+    humanFleetSpecs = nextSpecs;
+    statusMessage = 'Randomized your fleet. Click Start Game when ready.';
     return true;
   }
 
@@ -132,6 +148,31 @@ export function createGameController(lengths = FLEET_LENGTHS) {
     return { ok: true, humanResult, computerResult, winner: null };
   }
 
+  function reset() {
+    initMatch(DEFAULT_HUMAN_FLEET);
+    return true;
+  }
+
+  function saveGame() {
+    if (typeof window === 'undefined' || !window.localStorage) return false;
+    const payload = {
+      phase,
+      currentTurn,
+      winner,
+      statusMessage,
+      humanFleetSpecs,
+      computerFleetSpecs,
+    };
+    window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
+    statusMessage = 'Game saved.';
+    return true;
+  }
+
+  function hasSavedGame() {
+    if (typeof window === 'undefined' || !window.localStorage) return false;
+    return Boolean(window.localStorage.getItem(SAVE_STORAGE_KEY));
+  }
+
   return {
     get human() {
       return human;
@@ -154,5 +195,8 @@ export function createGameController(lengths = FLEET_LENGTHS) {
     randomizeHumanFleet,
     startBattle,
     playTurn,
+    reset,
+    saveGame,
+    hasSavedGame,
   };
 }
