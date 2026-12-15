@@ -34,6 +34,16 @@ function normalizeVessel(vessel, index) {
   };
 }
 
+function bindOnce(btn, eventName, handler) {
+  if (!btn || typeof handler !== 'function') return;
+  const prop = `__domBound_${eventName}`;
+  if (btn[prop]) {
+    btn.removeEventListener(eventName, btn[prop]);
+  }
+  btn[prop] = handler;
+  btn.addEventListener(eventName, handler);
+}
+
 function ensureControlsBar(statusEl, { startBtn, randomizeBtn, resetBtn, saveBtn }) {
   if (startBtn || randomizeBtn || resetBtn || saveBtn) {
     return { startBtn, randomizeBtn, resetBtn, saveBtn };
@@ -130,18 +140,10 @@ export function createDomRenderer(options = {}) {
 
   const btns = ensureControlsBar(statusEl, options);
 
-  if (btns.randomizeBtn && typeof onRandomizeClick === 'function') {
-    btns.randomizeBtn.addEventListener('click', onRandomizeClick);
-  }
-  if (btns.startBtn && typeof onStartBattleClick === 'function') {
-    btns.startBtn.addEventListener('click', onStartBattleClick);
-  }
-  if (btns.saveBtn && typeof onSaveClick === 'function') {
-    btns.saveBtn.addEventListener('click', onSaveClick);
-  }
-  if (btns.resetBtn && typeof onResetClick === 'function') {
-    btns.resetBtn.addEventListener('click', onResetClick);
-  }
+  bindOnce(btns.randomizeBtn, 'click', onRandomizeClick);
+  bindOnce(btns.startBtn, 'click', onStartBattleClick);
+  bindOnce(btns.saveBtn, 'click', onSaveClick);
+  bindOnce(btns.resetBtn, 'click', onResetClick);
 
   function renderBoard(boardEl, board, { isEnemy = false, showShips = false, interactive = false } = {}) {
     if (!boardEl) return;
