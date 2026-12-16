@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { createGameController } from './game.controller.js';
 import { createDomRenderer } from './dom.js';
 import { createNautilusMenu, GAME_PHASES } from './menu.js';
+import { mountWheelhouseBackground } from './wheelhouse.bg.js';
 
 function injectNautilusCurtainStyles() {
   if (document.querySelector('#nautilus-curtain-styles')) return;
@@ -146,6 +147,8 @@ function ensureBoardLayout() {
     main = document.createElement('main');
     document.body.appendChild(main);
   }
+  main.style.position = 'relative';
+  main.style.zIndex = '1';
 
   let heading = main.querySelector('h1');
   if (!heading) {
@@ -289,6 +292,7 @@ function createNemoCarpetOverlay(onClose) {
 }
 
 const { playerBoardEl, enemyBoardEl, statusEl } = ensureBoardLayout();
+const wheelhouseBg = mountWheelhouseBackground();
 const game = createGameController();
 
 let nautilusMenu = null;
@@ -405,10 +409,12 @@ const renderer = createDomRenderer({
   statusEl,
   onRandomizeClick: () => {
     game.randomizeHumanFleet();
+    wheelhouseBg?.spinHelm(1.2);
     renderWithPortholes();
   },
   onStartBattleClick: () => {
     game.startBattle();
+    wheelhouseBg?.spinHelm(2.0);
     nautilusMenu?.setPhase(GAME_PHASES.ENGAGED);
     renderWithPortholes();
   },
@@ -424,6 +430,7 @@ const renderer = createDomRenderer({
   onEnemyCellClick: (coord) => {
     const outcome = game.playTurn(coord);
     if (outcome.ok) {
+      wheelhouseBg?.spinHelm(1.4);
       renderWithPortholes();
     }
   },
@@ -432,6 +439,7 @@ const renderer = createDomRenderer({
 nautilusMenu = createNautilusMenu({
   onStartGame: (slotId) => {
     game.startGame?.(slotId);
+    wheelhouseBg?.spinHelm(1.4);
     renderWithPortholes();
   },
   onChooseSlot: (slotId) => {
@@ -444,6 +452,7 @@ nautilusMenu = createNautilusMenu({
   },
   onChartFleet: () => {
     game.randomizeHumanFleet();
+    wheelhouseBg?.spinHelm(1.2);
     renderWithPortholes();
   },
   onSaveGame: (slotId) => {
@@ -452,11 +461,13 @@ nautilusMenu = createNautilusMenu({
   },
   onDiveAndEngage: () => {
     game.startBattle();
+    wheelhouseBg?.spinHelm(2.2);
     nautilusMenu.setPhase(GAME_PHASES.ENGAGED);
     renderWithPortholes();
   },
   onSurfaceAndReset: () => {
     game.reset();
+    wheelhouseBg?.spinHelm(1.6);
     nautilusMenu.setPhase(GAME_PHASES.FLEET_SETUP);
     renderWithPortholes();
   },
