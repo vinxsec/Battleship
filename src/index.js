@@ -8,6 +8,138 @@ import { createGameController } from './game.controller.js';
 import { createDomRenderer } from './dom.js';
 import { createNautilusMenu, GAME_PHASES } from './menu.js';
 
+function injectNautilusCurtainStyles() {
+  if (document.querySelector('#nautilus-curtain-styles')) return;
+  const style = document.createElement('style');
+  style.id = 'nautilus-curtain-styles';
+  style.textContent = `
+    #nautilus-menu-toggle {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 10px auto 16px;
+      padding: 13px 34px 15px;
+      min-width: 190px;
+      color: #f6e7c8;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+      cursor: pointer;
+      border: 2px solid #b88642;
+      border-top: 5px solid #d4a359;
+      border-bottom: 4px solid #8f6229;
+      border-radius: 3px 3px 10px 10px;
+      background-color: #3d0d11;
+      background-image:
+        repeating-linear-gradient(
+          90deg,
+          rgba(16, 3, 5, 0.62) 0px,
+          rgba(88, 18, 24, 0.35) 9px,
+          rgba(128, 28, 36, 0.25) 16px,
+          rgba(16, 3, 5, 0.65) 24px
+        ),
+        radial-gradient(ellipse at top, rgba(168, 42, 50, 0.45), rgba(26, 5, 7, 0.92));
+      box-shadow:
+        0 8px 20px rgba(0, 0, 0, 0.72),
+        inset 0 2px 6px rgba(255, 224, 170, 0.22),
+        inset 0 -6px 10px rgba(0, 0, 0, 0.65);
+      transition: transform 180ms ease, box-shadow 220ms ease, filter 220ms ease;
+    }
+
+    /* Brass curtain rod & finials */
+    #nautilus-menu-toggle::before {
+      content: "";
+      position: absolute;
+      top: -7px;
+      left: -14px;
+      right: -14px;
+      height: 5px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #f0cb88 0%, #b88642 55%, #664419 100%);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+    }
+
+    /* Gold bullion fringe along the bottom hem */
+    #nautilus-menu-toggle::after {
+      content: "";
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      bottom: -6px;
+      height: 5px;
+      background-image: repeating-linear-gradient(
+        90deg,
+        #d4a359 0px,
+        #d4a359 3px,
+        transparent 3px,
+        transparent 6px
+      );
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    #nautilus-menu-toggle:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.12);
+      box-shadow:
+        0 10px 24px rgba(0, 0, 0, 0.82),
+        0 0 14px rgba(212, 163, 89, 0.35),
+        inset 0 2px 8px rgba(255, 232, 185, 0.32);
+    }
+
+    #nautilus-menu-toggle:active,
+    #nautilus-menu-toggle[aria-expanded="true"] {
+      transform: translateY(1px);
+      background-image:
+        repeating-linear-gradient(
+          90deg,
+          rgba(16, 3, 5, 0.72) 0px,
+          rgba(110, 24, 31, 0.42) 6px,
+          rgba(145, 34, 43, 0.3) 11px,
+          rgba(16, 3, 5, 0.75) 16px
+        ),
+        radial-gradient(ellipse at center, rgba(185, 52, 60, 0.5), rgba(24, 5, 7, 0.95));
+    }
+
+    #nautilus-menu-close {
+      position: fixed;
+      top: 18px;
+      right: 24px;
+      z-index: 60;
+      padding: 11px 24px 12px;
+      color: #f6e7c8;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      cursor: pointer;
+      border: 2px solid #b88642;
+      border-top: 4px solid #d4a359;
+      border-radius: 3px 3px 8px 8px;
+      background-color: #3d0d11;
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(16, 3, 5, 0.62) 0px,
+        rgba(96, 20, 27, 0.38) 8px,
+        rgba(16, 3, 5, 0.65) 16px
+      );
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.8);
+    }
+
+    #nautilus-menu-close:hover {
+      filter: brightness(1.15);
+    }
+  `;
+  document.head.appendChild(style);
+}
+
 function ensureBoardLayout() {
   let main = document.querySelector('main');
   if (!main) {
@@ -70,12 +202,14 @@ function removeDuplicateControls() {
 }
 
 function ensureMenuTrigger(onToggle) {
+  injectNautilusCurtainStyles();
   let btn = document.querySelector('#nautilus-menu-toggle');
   if (!btn) {
     btn = document.createElement('button');
     btn.id = 'nautilus-menu-toggle';
     btn.type = 'button';
     btn.textContent = 'Menu';
+    btn.setAttribute('aria-expanded', 'false');
     const heading = document.querySelector('h1');
     if (heading && heading.parentNode) {
       heading.insertAdjacentElement('afterend', btn);
@@ -128,21 +262,8 @@ function createNemoCarpetOverlay(onClose) {
     const closeBtn = document.createElement('button');
     closeBtn.id = 'nautilus-menu-close';
     closeBtn.type = 'button';
-    closeBtn.textContent = 'Close Menu';
-    Object.assign(closeBtn.style, {
-      position: 'fixed',
-      top: '18px',
-      right: '22px',
-      zIndex: '60',
-      padding: '10px 16px',
-      background: '#26150f',
-      color: '#f4e7ce',
-      border: '2px solid #c49149',
-      fontFamily: 'Georgia, serif',
-      fontSize: '14px',
-      cursor: 'pointer',
-      display: 'none',
-    });
+    closeBtn.textContent = 'Draw Curtain';
+    closeBtn.style.display = 'none';
     closeBtn.addEventListener('click', onClose);
 
     document.body.append(carpet, closeBtn);
@@ -176,6 +297,7 @@ let renderer3D = null;
 let camera3D = null;
 let scene3D = null;
 let carpetCtrl = null;
+let menuTriggerBtn = null;
 
 function resize3D() {
   if (!mountEl || !renderer3D || !camera3D) return;
@@ -340,6 +462,9 @@ nautilusMenu = createNautilusMenu({
   },
   onMenuChange: (snap) => {
     carpetCtrl?.setCarpetOpen(snap.isOpen);
+    if (menuTriggerBtn) {
+      menuTriggerBtn.setAttribute('aria-expanded', snap.isOpen ? 'true' : 'false');
+    }
     if (mountEl) {
       mountEl.style.display = snap.isOpen ? 'block' : 'none';
       mountEl.style.pointerEvents = snap.isOpen ? 'auto' : 'none';
@@ -361,7 +486,7 @@ carpetCtrl = createNemoCarpetOverlay(() => {
   nautilusMenu.closeMenu();
 });
 
-ensureMenuTrigger(() => {
+menuTriggerBtn = ensureMenuTrigger(() => {
   nautilusMenu.toggleMenu();
 });
 
