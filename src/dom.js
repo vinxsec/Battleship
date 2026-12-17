@@ -126,6 +126,11 @@ function readCellState(board, row, col) {
   return { hasShip, hit, miss };
 }
 
+function getSunkOnlyBoardData(board) {
+  const vessels = extractVessels(board);
+  return vessels.filter((v) => v.sunk);
+}
+
 export function createDomRenderer(options = {}) {
   const {
     playerBoardEl,
@@ -185,14 +190,8 @@ export function createDomRenderer(options = {}) {
     }
 
     if (canvasEl) {
-      if (showShips) {
-        renderFleetCanvas(canvasEl, board, BOARD_SIZE);
-      } else {
-        const ctx = canvasEl.getContext('2d');
-        if (ctx) {
-          ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
-        }
-      }
+      const fleetData = showShips ? board : getSunkOnlyBoardData(board);
+      renderFleetCanvas(canvasEl, fleetData, BOARD_SIZE);
     }
   }
 

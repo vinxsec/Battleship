@@ -1,5 +1,95 @@
 import * as THREE from 'three';
 
+function createRivetedPlateTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#231b15';
+  ctx.fillRect(0, 0, 512, 512);
+
+  for (let i = 0; i < 60; i++) {
+    const x = Math.random() * 512;
+    const w = 4 + Math.random() * 14;
+    ctx.fillStyle =
+      Math.random() > 0.5 ? 'rgba(10, 7, 5, 0.25)' : 'rgba(120, 72, 38, 0.14)';
+    ctx.fillRect(x, 0, w, 512);
+  }
+
+  ctx.strokeStyle = '#120d09';
+  ctx.lineWidth = 4;
+  for (let y = 0; y <= 512; y += 128) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(512, y);
+    ctx.stroke();
+  }
+  for (let x = 0; x <= 512; x += 256) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, 512);
+    ctx.stroke();
+  }
+
+  for (let y = 0; y < 512; y += 128) {
+    for (let x = 16; x < 512; x += 32) {
+      ctx.fillStyle = '#4a3525';
+      ctx.beginPath();
+      ctx.arc(x, y + 10, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0e0a07';
+      ctx.beginPath();
+      ctx.arc(x + 1, y + 11, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 2);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createGratedFloorTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#111619';
+  ctx.fillRect(0, 0, 256, 256);
+
+  ctx.strokeStyle = '#2c353a';
+  ctx.lineWidth = 2;
+  for (let i = 0; i <= 256; i += 16) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, 256);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, i);
+    ctx.lineTo(256, i);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#1c2429';
+  for (let y = 8; y < 256; y += 16) {
+    for (let x = 8; x < 256; x += 16) {
+      ctx.fillRect(x - 3, y - 3, 6, 6);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(6, 6);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function createGaugeDialTexture(title = 'DEPTH') {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -15,7 +105,6 @@ function createGaugeDialTexture(title = 'DEPTH') {
   ctx.lineWidth = 8;
   ctx.stroke();
 
-  // Tick marks around dial
   for (let i = 0; i < 24; i++) {
     const angle = (i / 24) * Math.PI * 2;
     const inner = i % 3 === 0 ? 86 : 98;
@@ -32,7 +121,6 @@ function createGaugeDialTexture(title = 'DEPTH') {
   ctx.textAlign = 'center';
   ctx.fillText(title, 128, 86);
 
-  // Needle
   ctx.strokeStyle = '#8b1e1e';
   ctx.lineWidth = 5;
   ctx.beginPath();
@@ -55,15 +143,15 @@ function buildHelmWheel(brassMat, mahoganyMat) {
   wheelGroup.name = 'nautilus_helm_wheel';
 
   const outerRim = new THREE.Mesh(
-    new THREE.TorusGeometry(1.15, 0.085, 16, 48),
+    new THREE.TorusGeometry(1.42, 0.1, 16, 48),
     mahoganyMat
   );
   const innerBrassRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.96, 0.04, 12, 48),
+    new THREE.TorusGeometry(1.18, 0.05, 12, 48),
     brassMat
   );
   const hub = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.24, 0.24, 0.22, 24),
+    new THREE.CylinderGeometry(0.3, 0.3, 0.28, 24),
     brassMat
   );
   hub.rotation.x = Math.PI / 2;
@@ -74,18 +162,18 @@ function buildHelmWheel(brassMat, mahoganyMat) {
   for (let i = 0; i < spokeCount; i++) {
     const angle = (i / spokeCount) * Math.PI * 2;
     const spoke = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.032, 0.045, 2.75, 12),
+      new THREE.CylinderGeometry(0.04, 0.054, 3.35, 12),
       mahoganyMat
     );
     spoke.rotation.z = angle;
 
     const tip = new THREE.Mesh(
-      new THREE.SphereGeometry(0.065, 12, 12),
+      new THREE.SphereGeometry(0.08, 12, 12),
       brassMat
     );
     tip.position.set(
-      -Math.sin(angle) * 1.38,
-      Math.cos(angle) * 1.38,
+      -Math.sin(angle) * 1.68,
+      Math.cos(angle) * 1.68,
       0
     );
 
@@ -95,52 +183,45 @@ function buildHelmWheel(brassMat, mahoganyMat) {
   return wheelGroup;
 }
 
-function buildGuardRailing(brassMat, ironMat) {
-  const railGroup = new THREE.Group();
-  railGroup.name = 'wheelhouse_guard_railing';
+// Steps climbing straight onto the copper ring platform at (0, -2.47, 1.35)
+function buildStepsToCopperPlatform(brassMat, ironMat, floorMat) {
+  const stairs = new THREE.Group();
+  stairs.name = 'steps_to_copper_platform';
 
-  // Curved upper & middle brass rails around command platform
-  const topRail = new THREE.Mesh(
-    new THREE.TorusGeometry(2.7, 0.045, 12, 64, Math.PI * 0.85),
-    brassMat
-  );
-  topRail.rotation.x = Math.PI / 2;
-  topRail.rotation.z = Math.PI * 0.075;
-  topRail.position.set(0, -1.25, 1.35);
+  const ringZ = 1.35;
+  const ringRadius = 1.85;
+  const stepSpecs = [
+    { y: -2.36, z: ringZ + ringRadius + 0.15, w: 1.7, h: 0.14, d: 0.45 },
+    { y: -2.22, z: ringZ + ringRadius - 0.15, w: 1.7, h: 0.14, d: 0.45 },
+  ];
 
-  const midRail = new THREE.Mesh(
-    new THREE.TorusGeometry(2.7, 0.032, 12, 64, Math.PI * 0.85),
-    brassMat
-  );
-  midRail.rotation.x = Math.PI / 2;
-  midRail.rotation.z = Math.PI * 0.075;
-  midRail.position.set(0, -1.75, 1.35);
-
-  railGroup.add(topRail, midRail);
-
-  const postCount = 6;
-  for (let i = 0; i < postCount; i++) {
-    const t = i / (postCount - 1);
-    const angle = Math.PI * 0.075 + t * Math.PI * 0.85;
-    const x = Math.cos(angle) * 2.7;
-    const z = Math.sin(angle) * 2.7 + 1.35;
-
-    const stanchion = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.045, 0.06, 1.25, 12),
-      ironMat
+  stepSpecs.forEach(({ y, z, w, h, d }) => {
+    const tread = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, d),
+      floorMat
     );
-    stanchion.position.set(x, -1.85, z);
+    tread.position.set(0, y, z);
 
-    const ball = new THREE.Mesh(
-      new THREE.SphereGeometry(0.075, 14, 14),
+    const trim = new THREE.Mesh(
+      new THREE.BoxGeometry(w + 0.04, 0.04, 0.06),
       brassMat
     );
-    ball.position.set(x, -1.22, z);
+    trim.position.set(0, y + h * 0.5, z + d * 0.5);
 
-    railGroup.add(stanchion, ball);
-  }
+    stairs.add(tread, trim);
+  });
 
-  return railGroup;
+  [-0.78, 0.78].forEach((sx) => {
+    const support = new THREE.Mesh(
+      new THREE.BoxGeometry(0.07, 0.28, 0.75),
+      ironMat
+    );
+    support.position.set(sx, -2.35, ringZ + ringRadius);
+    support.rotation.x = 0.25;
+    stairs.add(support);
+  });
+
+  return stairs;
 }
 
 export function mountWheelhouseBackground() {
@@ -156,132 +237,178 @@ export function mountWheelhouseBackground() {
       zIndex: '0',
       pointerEvents: 'none',
       overflow: 'hidden',
+      background: '#080605',
     });
     document.body.prepend(container);
   }
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x090c10, 0.042);
+  scene.background = new THREE.Color(0x090706);
+  scene.fog = new THREE.FogExp2(0x090706, 0.048);
 
   const camera = new THREE.PerspectiveCamera(
-    45,
+    48,
     window.innerWidth / window.innerHeight,
     0.1,
     100
   );
-  camera.position.set(0, 0.35, 9.2);
+  camera.position.set(0, 0.35, 8.8);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   container.appendChild(renderer.domElement);
 
-  // Materials
+  const rivetedTex = createRivetedPlateTexture();
+  const floorTex = createGratedFloorTexture();
+
   const ironMat = new THREE.MeshStandardMaterial({
-    color: 0x1d1a18,
-    metalness: 0.82,
-    roughness: 0.46,
+    color: 0x26201b,
+    map: rivetedTex,
+    metalness: 0.78,
+    roughness: 0.48,
+    side: THREE.DoubleSide,
   });
 
   const copperMat = new THREE.MeshStandardMaterial({
-    color: 0x7c4328,
+    color: 0x8f4e2e,
+    map: rivetedTex,
     metalness: 0.78,
-    roughness: 0.36,
+    roughness: 0.38,
   });
 
   const brassMat = new THREE.MeshStandardMaterial({
-    color: 0xc5934b,
+    color: 0xcf9b4e,
     metalness: 0.88,
-    roughness: 0.26,
+    roughness: 0.25,
   });
 
   const mahoganyMat = new THREE.MeshStandardMaterial({
-    color: 0x3b1c11,
+    color: 0x452012,
     metalness: 0.2,
     roughness: 0.45,
   });
 
+  const floorMat = new THREE.MeshStandardMaterial({
+    color: 0x1e2529,
+    map: floorTex,
+    metalness: 0.75,
+    roughness: 0.55,
+  });
+
+  const pitGlowMat = new THREE.MeshStandardMaterial({
+    color: 0x2b1208,
+    emissive: 0x8a3d14,
+    emissiveIntensity: 0.75,
+    roughness: 0.6,
+  });
+
   const viewportGlassMat = new THREE.MeshStandardMaterial({
-    color: 0x165e8a,
-    emissive: 0x146ea8,
-    emissiveIntensity: 1.15,
-    roughness: 0.15,
+    color: 0x176ca1,
+    emissive: 0x1482c4,
+    emissiveIntensity: 1.35,
+    roughness: 0.12,
     metalness: 0.1,
   });
 
   const root = new THREE.Group();
   scene.add(root);
 
-  // Curved iron bulkhead backdrop
   const bulkhead = new THREE.Mesh(
-    new THREE.CylinderGeometry(8.5, 8.5, 8.0, 48, 1, true, Math.PI * 0.65, Math.PI * 0.7),
+    new THREE.CylinderGeometry(10.2, 10.2, 9.2, 48, 1, true, Math.PI * 0.52, Math.PI * 0.96),
     ironMat
   );
-  bulkhead.position.set(0, 0.4, 2.5);
+  bulkhead.position.set(0, 0.5, 2.6);
   root.add(bulkhead);
 
-  // Copper boiler / binnacle casing & glowing cobalt viewport in center
-  const centerColumn = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.75, 1.9, 5.4, 32),
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(10.8, 48),
+    floorMat
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(0, -2.5, 1.2);
+  root.add(floor);
+
+  // Copper ring platform in its original place at (0, -2.47, 1.35)
+  const hatchRim = new THREE.Mesh(
+    new THREE.TorusGeometry(1.85, 0.12, 16, 48),
     copperMat
   );
-  centerColumn.position.set(0, 0.3, -2.5);
+  hatchRim.rotation.x = Math.PI / 2;
+  hatchRim.position.set(0, -2.47, 1.35);
+  root.add(hatchRim);
+
+  const hatchPit = new THREE.Mesh(
+    new THREE.CircleGeometry(1.77, 36),
+    pitGlowMat
+  );
+  hatchPit.rotation.x = -Math.PI / 2;
+  hatchPit.position.set(0, -2.45, 1.35);
+  root.add(hatchPit);
+
+  // Steps leading right onto the copper ring platform
+  const platformSteps = buildStepsToCopperPlatform(brassMat, ironMat, floorMat);
+  root.add(platformSteps);
+
+  // Submarine window & copper casing ahead (-Z)
+  const centerColumn = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.65, 1.8, 5.8, 32),
+    copperMat
+  );
+  centerColumn.position.set(0, 0.3, -2.8);
   root.add(centerColumn);
 
   const forwardViewport = new THREE.Mesh(
-    new THREE.BoxGeometry(1.5, 3.6, 0.35),
+    new THREE.BoxGeometry(1.45, 3.6, 0.35),
     viewportGlassMat
   );
-  forwardViewport.position.set(-0.25, 0.45, -0.78);
+  forwardViewport.position.set(0, 0.45, -1.25);
   root.add(forwardViewport);
 
   const viewportFrame = new THREE.Mesh(
-    new THREE.BoxGeometry(1.72, 3.82, 0.24),
+    new THREE.BoxGeometry(1.68, 3.84, 0.24),
     brassMat
   );
-  viewportFrame.position.set(-0.25, 0.45, -0.86);
+  viewportFrame.position.set(0, 0.45, -1.33);
   root.add(viewportFrame);
 
-  // Upper semicircular brass port arches along the bulkhead
-  [-3.2, -1.65, 1.55, 3.15].forEach((px, idx) => {
+  [-3.8, -1.9, 1.75, 3.75].forEach((px, idx) => {
     const arch = new THREE.Mesh(
-      new THREE.TorusGeometry(0.62, 0.08, 14, 32, Math.PI),
+      new THREE.TorusGeometry(0.64, 0.08, 14, 32, Math.PI),
       brassMat
     );
     arch.rotation.z = Math.PI;
-    arch.position.set(px, 2.35 - Math.abs(idx - 1.5) * 0.15, -1.6);
+    arch.position.set(px, 2.4 - Math.abs(idx - 1.5) * 0.15, -1.6);
     root.add(arch);
   });
 
-  // Helm wheel on the left + pedestal
+  // Helm wheel facing toward the viewer (+Z) mounted above the copper ring platform
   const wheel = buildHelmWheel(brassMat, mahoganyMat);
-  wheel.position.set(-3.35, -0.45, 0.45);
-  wheel.rotation.y = 0.38;
+  wheel.position.set(0, -0.25, 0.95);
+  wheel.rotation.y = 0;
   root.add(wheel);
 
   const wheelPedestal = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.28, 0.42, 2.1, 20),
+    new THREE.CylinderGeometry(0.28, 0.44, 1.25, 20),
     ironMat
   );
-  wheelPedestal.position.set(-3.55, -1.45, 0.25);
+  wheelPedestal.position.set(0, -0.88, 0.85);
   root.add(wheelPedestal);
 
-  // Guard railing in foreground
-  const railing = buildGuardRailing(brassMat, ironMat);
-  root.add(railing);
-
-  // Right-side gauges, engine telegraph & copper pipes
   const dialTextures = [
     createGaugeDialTexture('DEPTH'),
     createGaugeDialTexture('SPEED'),
     createGaugeDialTexture('PRESSURE'),
   ];
+  const dialMaterials = dialTextures.map(
+    (map) => new THREE.MeshBasicMaterial({ map })
+  );
 
   const gaugeCoords = [
-    [1.65, 0.65, -0.5, 0.42],
-    [2.55, 0.25, -0.2, 0.36],
-    [2.25, 1.15, -0.35, 0.3],
+    [2.1, 0.68, -0.5, 0.42],
+    [3.1, 0.28, -0.2, 0.36],
+    [2.75, 1.18, -0.35, 0.3],
   ];
 
   gaugeCoords.forEach(([gx, gy, gz, gr], idx) => {
@@ -294,18 +421,17 @@ export function mountWheelhouseBackground() {
 
     const face = new THREE.Mesh(
       new THREE.CircleGeometry(gr, 28),
-      new THREE.MeshBasicMaterial({ map: dialTextures[idx] })
+      dialMaterials[idx]
     );
     face.position.set(gx, gy, gz + 0.075);
 
     root.add(casing, face);
   });
 
-  // Overhead & vertical copper conduit pipes
   const pipePositions = [
-    [3.35, 0.2, 0.1, 0.14, 5.2, 0],
-    [3.85, -0.1, 0.35, 0.18, 5.2, 0.12],
-    [-4.35, 0.3, -0.3, 0.15, 5.4, -0.08],
+    [4.2, 0.2, 0.1, 0.14, 5.4, 0],
+    [4.75, -0.1, 0.35, 0.18, 5.4, 0.12],
+    [-5.5, 0.3, -0.3, 0.15, 5.6, -0.08],
   ];
   pipePositions.forEach(([px, py, pz, pr, ph, rz]) => {
     const pipe = new THREE.Mesh(
@@ -317,25 +443,51 @@ export function mountWheelhouseBackground() {
     root.add(pipe);
   });
 
-  // Lighting: cool cobalt glow from the ocean viewport + warm brass salon lamps
-  scene.add(new THREE.AmbientLight(0x8e7c68, 0.75));
+  scene.add(new THREE.AmbientLight(0x52453a, 0.65));
 
-  const oceanGlow = new THREE.PointLight(0x2898db, 4.5, 16);
-  oceanGlow.position.set(-0.25, 0.5, 0.8);
+  const oceanGlow = new THREE.PointLight(0x28a4eb, 5.8, 17);
+  oceanGlow.position.set(0, 0.5, 0.6);
   scene.add(oceanGlow);
 
-  const warmLampLeft = new THREE.PointLight(0xffb45c, 3.2, 14);
-  warmLampLeft.position.set(-3.6, 1.8, 2.5);
+  const warmLampLeft = new THREE.PointLight(0xffb45c, 4.6, 15);
+  warmLampLeft.position.set(-3.4, 1.8, 2.6);
   scene.add(warmLampLeft);
 
-  const warmLampRight = new THREE.PointLight(0xff9b42, 3.4, 14);
-  warmLampRight.position.set(3.4, 1.4, 2.4);
+  const warmLampRight = new THREE.PointLight(0xff9b42, 4.6, 15);
+  warmLampRight.position.set(3.8, 1.4, 2.4);
   scene.add(warmLampRight);
 
+  const pitLight = new THREE.PointLight(0xff7733, 2.8, 9);
+  pitLight.position.set(0, -1.8, 1.35);
+  scene.add(pitLight);
+
   let wheelSpinBoost = 0;
+  let targetDepthFactor = 0;
+  let currentDepthFactor = 0;
+  let helmYawOffset = 0;
+  let targetHelmYaw = 0;
 
   function spinHelm(impulse = 1.6) {
     wheelSpinBoost = Math.min(4.5, wheelSpinBoost + impulse);
+  }
+
+  function steerHelm(deltaRadians = 0.35) {
+    targetHelmYaw = Math.max(-0.65, Math.min(0.65, targetHelmYaw + Number(deltaRadians || 0)));
+    spinHelm(1.2);
+  }
+
+  function setSubmarineDepth(depthRatio = 0) {
+    targetDepthFactor = Math.max(0, Math.min(1, Number(depthRatio) || 0));
+  }
+
+  function onKeyDown(e) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+      steerHelm(0.18);
+    } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+      steerHelm(-0.18);
+    }
   }
 
   function onResize() {
@@ -347,7 +499,9 @@ export function mountWheelhouseBackground() {
   }
 
   window.addEventListener('resize', onResize);
+  window.addEventListener('keydown', onKeyDown);
 
+  let rafId = null;
   let lastTime = performance.now();
   const startTime = lastTime;
 
@@ -356,29 +510,51 @@ export function mountWheelhouseBackground() {
     const elapsed = (now - startTime) / 1000;
     lastTime = now;
 
-    // Gentle submarine sway & helm wheel motion
-    const baseSpin = 0.18 + wheelSpinBoost;
+    currentDepthFactor += (targetDepthFactor - currentDepthFactor) * Math.min(1, dt * 3);
+    helmYawOffset += (targetHelmYaw - helmYawOffset) * Math.min(1, dt * 6);
+
+    const baseSpin = 0.14 + wheelSpinBoost;
     wheel.rotation.z += dt * baseSpin;
+    wheel.rotation.y = helmYawOffset;
     wheelSpinBoost = Math.max(0, wheelSpinBoost - dt * 1.4);
 
-    oceanGlow.intensity = 4.2 + Math.sin(elapsed * 1.7) * 0.55;
-    viewportGlassMat.emissiveIntensity = 1.05 + Math.sin(elapsed * 1.7) * 0.15;
+    oceanGlow.intensity = 5.4 + currentDepthFactor * 1.6 + Math.sin(elapsed * 1.7) * 0.6;
+    viewportGlassMat.emissiveIntensity =
+      1.25 + currentDepthFactor * 0.55 + Math.sin(elapsed * 1.7) * 0.18;
 
-    root.position.y = Math.sin(elapsed * 0.9) * 0.04;
+    root.position.y = -currentDepthFactor * 0.18 + Math.sin(elapsed * 0.9) * 0.04;
     root.rotation.z = Math.sin(elapsed * 0.6) * 0.008;
 
     renderer.render(scene, camera);
-    requestAnimationFrame(animate);
+    rafId = requestAnimationFrame(animate);
   }
 
-  requestAnimationFrame(animate);
+  rafId = requestAnimationFrame(animate);
 
   return {
     spinHelm,
+    steerHelm,
+    setSubmarineDepth,
     dispose() {
+      cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('keydown', onKeyDown);
+      const geometries = new Set();
+      root.traverse((obj) => {
+        if (obj.isMesh && obj.geometry) {
+          geometries.add(obj.geometry);
+        }
+      });
+      geometries.forEach((geo) => geo.dispose());
+      rivetedTex.dispose();
+      floorTex.dispose();
       dialTextures.forEach((t) => t.dispose());
+      dialMaterials.forEach((m) => m.dispose());
+      [ironMat, copperMat, brassMat, mahoganyMat, floorMat, pitGlowMat, viewportGlassMat].forEach((m) =>
+        m.dispose()
+      );
       renderer.dispose();
+      container.remove();
     },
   };
 }

@@ -10,7 +10,7 @@
   --brass-mid: #b88c46;
   --brass-dark: #6b4c1e;
   --verdigris-glow: #58b8a8;
-  --verdigris-line: rgba(88, 184, 168, 0.22);
+  --verdigris-line: rgba(110, 214, 200, 0.25);
   --parchment-cream: #e8dec8;
   --parchment-muted: #a69f8f;
   --torpedo-ember: #c94a38;
@@ -28,38 +28,6 @@
   }
 }
 
-@keyframes deckPitchLeft {
-  0%,
-  100% {
-    transform:
-      translate3d(calc(var(--mx) * -9px), calc(var(--my) * -7px), 16px)
-      rotateX(calc(24deg + var(--my) * -5deg))
-      rotateY(calc(-12deg + var(--mx) * 7deg));
-  }
-  50% {
-    transform:
-      translate3d(calc(var(--mx) * -9px), calc(var(--my) * -7px - 4px), 22px)
-      rotateX(calc(26deg + var(--my) * -5deg))
-      rotateY(calc(-9deg + var(--mx) * 7deg));
-  }
-}
-
-@keyframes deckPitchRight {
-  0%,
-  100% {
-    transform:
-      translate3d(calc(var(--mx) * 9px), calc(var(--my) * -7px), 16px)
-      rotateX(calc(24deg + var(--my) * -5deg))
-      rotateY(calc(12deg + var(--mx) * 7deg));
-  }
-  50% {
-    transform:
-      translate3d(calc(var(--mx) * 9px), calc(var(--my) * -7px - 4px), 22px)
-      rotateX(calc(26deg + var(--my) * -5deg))
-      rotateY(calc(9deg + var(--mx) * 7deg));
-  }
-}
-
 *,
 *::before,
 *::after {
@@ -70,49 +38,47 @@
 
 body {
   min-height: 100vh;
-  background-color: var(--abyss-deep);
+  background-color: rgba(2, 8, 12, 0.72);
   background-image:
-    radial-gradient(ellipse 75% 55% at 50% 18%, rgba(22, 68, 78, 0.34), transparent 72%),
-    radial-gradient(circle at 18% 78%, rgba(88, 184, 168, 0.08), transparent 45%),
-    radial-gradient(circle at 82% 24%, rgba(184, 140, 70, 0.09), transparent 48%);
+    radial-gradient(ellipse 75% 55% at 50% 18%, rgba(16, 56, 70, 0.28), transparent 72%),
+    radial-gradient(circle at 18% 78%, rgba(88, 184, 168, 0.06), transparent 45%),
+    radial-gradient(circle at 82% 24%, rgba(184, 140, 70, 0.07), transparent 48%);
   background-size: 120% 120%, 130% 130%, 130% 130%;
   animation: abyssCurrent 20s ease-in-out infinite;
   color: var(--parchment-cream);
   font-family: 'Cormorant Garamond', Georgia, serif;
   display: flex;
   justify-content: center;
-  padding: 2.2rem 1.25rem 3.5rem;
+  padding: 2rem 2.25rem 3.5rem;
   overflow-x: hidden;
   position: relative;
 }
 
-/* Subtle viewport vignette so the edges feel like deep ocean pressure */
+/* Subtle viewport vignette behind main without covering z-index: 0 wheelhouse */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 1;
-  background: radial-gradient(circle at 50% 42%, transparent 52%, rgba(1, 4, 6, 0.86) 100%);
+  z-index: 0;
+  background: radial-gradient(circle at 50% 45%, rgba(2, 9, 14, 0.2) 40%, rgba(1, 4, 7, 0.85) 100%);
 }
 
 main {
   position: relative;
   z-index: 2;
   width: 100%;
-  max-width: 1120px;
+  max-width: 1480px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.35rem;
-  perspective: 1500px;
-  transform-style: preserve-3d;
+  gap: 1.5rem;
 }
 
-/* Engraved brass title — no bulky box, lets the dark ocean breathe */
+/* Engraved brass title */
 h1 {
   font-family: 'Cinzel Decorative', Georgia, serif;
-  font-size: clamp(1.95rem, 4vw, 3.1rem);
+  font-size: clamp(2.1rem, 4.3vw, 3.35rem);
   font-weight: 900;
   letter-spacing: 0.1em;
   color: var(--brass-bright);
@@ -120,31 +86,26 @@ h1 {
   text-shadow:
     0 2px 18px rgba(0, 0, 0, 0.95),
     0 0 32px rgba(228, 193, 122, 0.16);
-  padding: 0.4rem 1.5rem 0.75rem;
+  padding: 0.45rem 1.6rem 0.8rem;
   background: transparent;
   border: none;
   border-bottom: 1px solid rgba(228, 193, 122, 0.35);
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
-  transform:
-    translate3d(calc(var(--mx) * -5px), calc(var(--my) * -3px), 20px)
-    rotateX(calc(5deg + var(--my) * -2deg))
-    rotateY(calc(var(--mx) * 3deg));
-  transition: transform 0.14s ease-out;
 }
 
 /* Captain Nemo's Logbook Status Line */
 #status {
   width: 100%;
-  max-width: 780px;
-  padding: 0.55rem 1.25rem;
-  background: rgba(4, 13, 17, 0.65);
+  max-width: 920px;
+  padding: 0.6rem 1.35rem;
+  background: rgba(4, 13, 17, 0.75);
   border-top: 1px solid rgba(228, 193, 122, 0.18);
   border-bottom: 1px solid rgba(228, 193, 122, 0.18);
   border-left: none;
   border-right: none;
   color: var(--parchment-cream);
   font-style: italic;
-  font-size: 1.22rem;
+  font-size: 1.25rem;
   letter-spacing: 0.02em;
   text-align: center;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
@@ -154,20 +115,20 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.85rem;
+  gap: 0.95rem;
   margin-top: 0.15rem;
 }
 
-/* Burnished Brass Instrument Keys (echoing the Frankenstein gold bar) */
+/* Burnished Brass Instrument Keys */
 .controls button {
-  padding: 0.65rem 1.45rem;
+  padding: 0.68rem 1.55rem;
   background: linear-gradient(180deg, #dfbc74 0%, #b5873e 55%, #936928 100%);
   color: #0b0f10;
   border: 1px solid #f0d596;
   border-bottom: 2px solid #593d12;
   border-radius: 2px;
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 0.98rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -202,113 +163,108 @@ h1 {
   transform: none;
 }
 
-.boards {
+/* Nautilus chart on the left, Hostile Waters pushed to the right around the central helm */
+main .boards {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: space-between;
   align-items: flex-start;
-  gap: 3.6rem;
-  margin-top: 0.85rem;
-  perspective: 1400px;
-  transform-style: preserve-3d;
+  gap: 6.5rem;
+  margin-top: 1.1rem;
+  width: 100%;
+  padding: 0 1.25rem;
 }
 
-section {
+main section {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.85rem;
-  transform-style: preserve-3d;
+  gap: 0.9rem;
 }
 
-section h2 {
+main section:first-child {
+  margin-right: auto;
+}
+
+main section:last-child {
+  margin-left: auto;
+}
+
+main section h2 {
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   font-weight: 700;
   font-style: italic;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--brass-bright);
-  padding: 0.2rem 1rem;
+  padding: 0.22rem 1.05rem;
   background: transparent;
   border-bottom: 1px solid rgba(88, 184, 168, 0.4);
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
-  transform: translateZ(20px);
 }
 
-/* Backlit Abyssal Chart Table framed in Riveted Bronze */
-.board {
+/* Steady chart frame so only the 3D vessels pitch and roll on ocean waves */
+main .board {
   position: relative;
-  padding: 14px;
-  background: linear-gradient(160deg, rgba(11, 29, 36, 0.92) 0%, rgba(4, 12, 16, 0.96) 70%, #020709 100%);
+  padding: 18px;
+  background: linear-gradient(160deg, rgba(11, 29, 36, 0.76) 0%, rgba(4, 12, 16, 0.82) 70%, rgba(2, 7, 9, 0.88) 100%);
   border: 1.5px solid var(--brass-mid);
   border-radius: 3px;
   box-shadow:
-    0 30px 58px rgba(0, 0, 0, 0.95),
-    0 11px 0 #03090c,
-    0 13px 0 rgba(184, 140, 70, 0.3),
-    inset 0 0 32px rgba(0, 0, 0, 0.9),
+    0 24px 48px rgba(0, 0, 0, 0.88),
+    inset 0 0 28px rgba(0, 0, 0, 0.72),
     inset 0 1px 0 rgba(228, 193, 122, 0.18);
-  transform-style: preserve-3d;
-  animation: deckPitchLeft 8s ease-in-out infinite;
   transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
-section:last-child .board {
-  animation: deckPitchRight 8s ease-in-out infinite;
-}
-
-.board:hover {
-  animation-play-state: paused;
+main .board:hover {
   border-color: var(--brass-bright);
   box-shadow:
-    0 36px 66px rgba(0, 0, 0, 0.98),
-    0 13px 0 #03090c,
-    0 0 24px rgba(88, 184, 168, 0.16),
-    inset 0 0 32px rgba(0, 0, 0, 0.9);
+    0 28px 56px rgba(0, 0, 0, 0.94),
+    0 0 22px rgba(88, 184, 168, 0.16),
+    inset 0 0 28px rgba(0, 0, 0, 0.72);
 }
 
-.board-grid {
+main .board-grid {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(10, 2.35rem);
-  grid-template-rows: repeat(10, 2.35rem);
+  grid-template-columns: repeat(10, 2.85rem);
+  grid-template-rows: repeat(10, 2.85rem);
   gap: 2px;
-  padding: 3px;
-  background: #02080b;
-  border: 1px solid rgba(184, 140, 70, 0.32);
-  transform: translateZ(4px);
+  padding: 4px;
+  background: transparent;
+  border: 1px solid rgba(184, 140, 70, 0.35);
 }
 
-/* Raised 3D Vessel Layer above grid */
-.fleet-canvas {
+/* Raised 3D Ocean + Vessel Layer over the grid */
+main .fleet-canvas {
   position: absolute;
-  top: 17px;
-  left: 17px;
-  width: calc(100% - 34px);
-  height: calc(100% - 34px);
+  top: 22px;
+  left: 22px;
+  width: calc(100% - 44px);
+  height: calc(100% - 44px);
   pointer-events: none;
-  z-index: 3;
-  transform: translateZ(18px);
+  z-index: 5;
+  background: transparent;
 }
 
-.cell {
+main .cell {
   width: 100%;
   height: 100%;
-  background: radial-gradient(circle at center, rgba(10, 28, 35, 0.72) 0%, rgba(3, 10, 14, 0.95) 100%);
+  background: radial-gradient(circle at center, rgba(14, 52, 66, 0.14) 0%, rgba(4, 18, 26, 0.28) 100%);
   border: 1px solid var(--verdigris-line);
   border-radius: 1px;
   color: var(--parchment-cream);
   font-family: 'Space Grotesk', sans-serif;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
   cursor: default;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.85);
   transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.12s ease;
 }
 
@@ -320,28 +276,28 @@ section:last-child .board {
   background: rgba(228, 193, 122, 0.2);
   border-color: var(--brass-bright);
   box-shadow: 0 0 12px rgba(228, 193, 122, 0.25);
-  transform: translateZ(10px) scale(1.05);
+  transform: scale(1.05);
   z-index: 2;
 }
 
-.cell.has-ship {
+main .cell.has-ship {
   background: transparent;
-  border-color: rgba(228, 193, 122, 0.26);
+  border-color: rgba(228, 193, 122, 0.24);
 }
 
-.cell.hit {
+main .cell.hit {
   position: relative;
-  z-index: 4;
-  background: radial-gradient(circle at center, rgba(201, 74, 56, 0.62) 0%, rgba(110, 28, 20, 0.82) 100%);
+  z-index: 6;
+  background: radial-gradient(circle at center, rgba(201, 74, 56, 0.65) 0%, rgba(110, 28, 20, 0.85) 100%);
   border-color: #f09a8b;
   color: #fff3eb;
   box-shadow: 0 0 12px rgba(201, 74, 56, 0.45);
 }
 
-.cell.miss {
+main .cell.miss {
   position: relative;
-  z-index: 4;
-  background: rgba(88, 184, 168, 0.14);
-  border-color: rgba(88, 184, 168, 0.48);
+  z-index: 6;
+  background: rgba(88, 184, 168, 0.16);
+  border-color: rgba(88, 184, 168, 0.5);
   color: var(--verdigris-glow);
 }

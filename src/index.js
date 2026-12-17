@@ -8,6 +8,7 @@ import { createGameController } from './game.controller.js';
 import { createDomRenderer } from './dom.js';
 import { createNautilusMenu, GAME_PHASES } from './menu.js';
 import { mountWheelhouseBackground } from './wheelhouse.bg.js';
+import { createBoardThreeShipLayer } from './ship.renderer.js';
 
 function injectNautilusCurtainStyles() {
   if (document.querySelector('#nautilus-curtain-styles')) return;
@@ -204,6 +205,32 @@ function removeDuplicateControls() {
   });
 }
 
+function extractBoardShips(boardLike) {
+  if (!boardLike) return [];
+  if (Array.isArray(boardLike)) return boardLike;
+  if (Array.isArray(boardLike.ships)) return boardLike.ships;
+  if (boardLike.ships instanceof Map) return Array.from(boardLike.ships.values());
+  return [];
+}
+
+function syncThreeShipLayers(controller, playerLayer, enemyLayer) {
+  const playerShips = extractBoardShips(
+    controller.getPlayerShips?.() ??
+      controller.playerShips ??
+      controller.humanBoard ??
+      controller.playerBoard
+  );
+  const enemyShips = extractBoardShips(
+    controller.getRevealedEnemyShips?.() ??
+      controller.enemyShips ??
+      controller.aiBoard ??
+      controller.enemyBoard
+  );
+
+  playerLayer?.syncShips(playerShips);
+  enemyLayer?.syncShips(enemyShips);
+}
+
 function ensureMenuTrigger(onToggle) {
   injectNautilusCurtainStyles();
   let btn = document.querySelector('#nautilus-menu-toggle');
@@ -293,6 +320,8 @@ function createNemoCarpetOverlay(onClose) {
 
 const { playerBoardEl, enemyBoardEl, statusEl } = ensureBoardLayout();
 const wheelhouseBg = mountWheelhouseBackground();
+const playerShipLayer = createBoardThreeShipLayer(playerBoardEl, { gridSize: 10 });
+const enemyShipLayer = createBoardThreeShipLayer(enemyBoardEl, { gridSize: 10 });
 const game = createGameController();
 
 let nautilusMenu = null;
@@ -491,6 +520,7 @@ window.nautilusMenu = nautilusMenu;
 function renderWithPortholes() {
   renderer.renderGame(game);
   removeDuplicateControls();
+  syncThreeShipLayers(game, playerShipLayer, enemyShipLayer);
 }
 
 carpetCtrl = createNemoCarpetOverlay(() => {
