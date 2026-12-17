@@ -287,7 +287,7 @@ function buildOceanGridLines(boardSpan, gridSize, segmentsPerCell = 2) {
   const mat = new THREE.LineBasicMaterial({
     color: 0x9cf6ff,
     transparent: true,
-    opacity: 0.36,
+    opacity: 0.2,
   });
 
   const lines = new THREE.LineSegments(geo, mat);
@@ -619,9 +619,9 @@ export function createBoardThreeShipLayer(targetEl, { gridSize = 10 } = {}) {
   }
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 80);
-  camera.position.set(0, 8.2, 4.8);
-  camera.lookAt(0, 0.06, 0);
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
+  camera.position.set(0, 7.8, 0.25);
+  camera.lookAt(0, 0.04, 0);
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -630,41 +630,44 @@ export function createBoardThreeShipLayer(targetEl, { gridSize = 10 } = {}) {
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
 
-  scene.add(new THREE.AmbientLight(0xd9f2ff, 1.45));
-  const dirLight = new THREE.DirectionalLight(0xfff6e0, 2.5);
-  dirLight.position.set(3, 10, 5);
+  scene.add(new THREE.AmbientLight(0x69a8c4, 0.9));
+  const dirLight = new THREE.DirectionalLight(0xfff1d6, 2.2);
+  dirLight.position.set(4, 9, 5);
   scene.add(dirLight);
 
-  const rimLight = new THREE.PointLight(0x6ae8ff, 2.4, 28);
-  rimLight.position.set(-2.5, 4.5, -2.5);
+  const rimLight = new THREE.PointLight(0x38bdf8, 1.8, 22);
+  rimLight.position.set(-3, 3.5, -3);
   scene.add(rimLight);
 
   const boardSpan = 5.4;
   const cellSize = boardSpan / gridSize;
 
-  // Vertex-colored 3D Ocean wave plane with linear colors so swells and crests stand out clearly
-  const waveGeo = new THREE.PlaneGeometry(boardSpan, boardSpan, 56, 56);
+  const oceanSpan = boardSpan * 1.34;
+  const waveGeo = new THREE.PlaneGeometry(oceanSpan, oceanSpan, 96, 96);
   waveGeo.rotateX(-Math.PI / 2);
 
   const initialColors = new Float32Array(waveGeo.attributes.position.count * 3);
   waveGeo.setAttribute("color", new THREE.BufferAttribute(initialColors, 3));
 
-  const waveMat = new THREE.MeshBasicMaterial({
+  const waveMat = new THREE.MeshStandardMaterial({
     vertexColors: true,
+    roughness: 0.24,
+    metalness: 0.32,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.84,
     side: THREE.DoubleSide,
   });
   const waveMesh = new THREE.Mesh(waveGeo, waveMat);
   scene.add(waveMesh);
 
-  const troughColor = new THREE.Color(0x063852).convertSRGBToLinear();
-  const midColor = new THREE.Color(0x12789c).convertSRGBToLinear();
-  const crestColor = new THREE.Color(0x7af2ff).convertSRGBToLinear();
+  const troughColor = new THREE.Color(0x042336).convertSRGBToLinear();
+  const midColor = new THREE.Color(0x0b5878).convertSRGBToLinear();
+  const crestColor = new THREE.Color(0x52c7e8).convertSRGBToLinear();
   const tempColor = new THREE.Color();
 
-  // Wave-conforming grid lines so the ocean swells read clearly across squares
   const gridLines = buildOceanGridLines(boardSpan, gridSize, 2);
   scene.add(gridLines.mesh);
 
