@@ -12,6 +12,194 @@ import { createBoardThreeShipLayer } from './ship.renderer.js';
 
 const GAME_TITLE = 'Battleship: 20,000 Leagues Under the Sea × One Piece';
 
+function createNovelPageTexture(titleText) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1600;
+  canvas.height = 420;
+  const ctx = canvas.getContext('2d');
+
+  // Rich aged novel page with warm parchment shading
+  const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+  grad.addColorStop(0, '#e3cca2');
+  grad.addColorStop(0.5, '#f4e6c9');
+  grad.addColorStop(1, '#d6b988');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Subtle paper grain & foxing
+  for (let i = 0; i < 360; i++) {
+    const x = Math.random() * canvas.width;
+    const y = Math.random() * canvas.height;
+    const r = 0.8 + Math.random() * 2.4;
+    ctx.fillStyle =
+      Math.random() > 0.5
+        ? 'rgba(65, 38, 16, 0.08)'
+        : 'rgba(255, 252, 242, 0.22)';
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Crisp double book-page border
+  ctx.strokeStyle = 'rgba(58, 34, 14, 0.45)';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(28, 22, canvas.width - 56, canvas.height - 44);
+
+  ctx.strokeStyle = 'rgba(138, 42, 30, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(42, 36, canvas.width - 84, canvas.height - 72);
+
+  // Large, legible letterpress typography
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  const parts = titleText.split('×');
+  const mainLine = (parts[0] || titleText).trim().toUpperCase();
+  const subLine = parts[1] ? `× ${parts[1].trim().toUpperCase()}` : '';
+
+  ctx.fillStyle = 'rgba(30, 16, 6, 0.25)';
+  ctx.font = '700 88px Georgia, "Times New Roman", serif';
+  ctx.fillText(mainLine, canvas.width * 0.5 + 3, subLine ? 148 : 212);
+
+  ctx.fillStyle = '#1d1007';
+  ctx.font = '700 88px Georgia, "Times New Roman", serif';
+  ctx.fillText(mainLine, canvas.width * 0.5, subLine ? 145 : 210);
+
+  if (subLine) {
+    ctx.fillStyle = '#6e1d14';
+    ctx.font = '700 72px Georgia, "Times New Roman", serif';
+    ctx.fillText(subLine, canvas.width * 0.5, 255);
+  }
+
+  ctx.fillStyle = '#4a2d14';
+  ctx.font = 'italic 700 28px Georgia, "Times New Roman", serif';
+  ctx.fillText('TWENTY THOUSAND LEAGUES UNDER THE SEA', canvas.width * 0.5, 345);
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function mountDynamicNovelPageTitle(headingEl) {
+  const hostParent = headingEl?.parentNode || document.body;
+  let wrap = document.querySelector('#novel-page-title-3d');
+  if (wrap) return wrap;
+
+  wrap = document.createElement('div');
+  wrap.id = 'novel-page-title-3d';
+  Object.assign(wrap.style, {
+    position: 'relative',
+    width: 'min(96vw, 1120px)',
+    height: '220px',
+    margin: '6px auto 8px',
+    pointerEvents: 'none',
+    zIndex: '3',
+  });
+
+  if (headingEl) {
+    headingEl.style.position = 'absolute';
+    headingEl.style.width = '1px';
+    headingEl.style.height = '1px';
+    headingEl.style.overflow = 'hidden';
+    headingEl.style.clipPath = 'inset(50%)';
+    headingEl.style.whiteSpace = 'nowrap';
+    headingEl.insertAdjacentElement('afterend', wrap);
+  } else {
+    hostParent.prepend(wrap);
+  }
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 40);
+  camera.position.set(0, 0.08, 5.4);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  wrap.appendChild(renderer.domElement);
+
+  scene.add(new THREE.AmbientLight(0xfff6e5, 1.55));
+  const keyLight = new THREE.DirectionalLight(0xfff8eb, 1.4);
+  keyLight.position.set(2, 3, 6);
+  scene.add(keyLight);
+
+  const pageTex = createNovelPageTexture(GAME_TITLE);
+  const pageGeo = new THREE.PlaneGeometry(6.2, 1.65, 48, 12);
+  const basePos = Float32Array.from(pageGeo.attributes.position.array);
+
+  const pageMat = new THREE.MeshStandardMaterial({
+    map: pageTex,
+    roughness: 0.72,
+    metalness: 0.02,
+    side: THREE.DoubleSide,
+  });
+
+  const pageMesh = new THREE.Mesh(pageGeo, pageMat);
+  scene.add(pageMesh);
+
+  // Brass corner pins anchoring the novel page
+  const pinMat = new THREE.MeshStandardMaterial({
+    color: 0xd4a359,
+    metalness: 0.88,
+    roughness: 0.25,
+  });
+  const pinGeo = new THREE.SphereGeometry(0.055, 14, 14);
+  [
+    [-2.92, 0.68, 0.06],
+    [2.92, 0.68, 0.06],
+    [-2.92, -0.68, 0.06],
+    [2.92, -0.68, 0.06],
+  ].forEach(([px, py, pz]) => {
+    const pin = new THREE.Mesh(pinGeo, pinMat);
+    pin.position.set(px, py, pz);
+    scene.add(pin);
+  });
+
+  function resizePage() {
+    const w = Math.max(280, wrap.clientWidth || 960);
+    const h = Math.max(120, wrap.clientHeight || 220);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+  }
+
+  const ro = new ResizeObserver(resizePage);
+  ro.observe(wrap);
+  resizePage();
+
+  let rafId = null;
+  const t0 = performance.now();
+
+  function tick(now) {
+    const t = (now - t0) / 1000;
+    const attr = pageGeo.attributes.position;
+
+    for (let i = 0; i < attr.count; i++) {
+      const bx = basePos[i * 3];
+      const by = basePos[i * 3 + 1];
+      const edgeLift = Math.pow(Math.abs(bx) / 3.1, 2.2) * 0.1;
+      const waveZ =
+        Math.sin(bx * 1.4 + t * 2.0) * 0.038 +
+        Math.cos(by * 2.5 - t * 1.5) * 0.018 +
+        edgeLift;
+      attr.setXYZ(i, bx, by, waveZ);
+    }
+    attr.needsUpdate = true;
+    pageGeo.computeVertexNormals();
+
+    pageMesh.rotation.y = Math.sin(t * 0.85) * 0.04;
+    pageMesh.rotation.x = -0.04 + Math.cos(t * 1.1) * 0.015;
+
+    renderer.render(scene, camera);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  rafId = requestAnimationFrame(tick);
+  return wrap;
+}
+
 function syncGameTitle() {
   document.title = GAME_TITLE;
   const heading = document.querySelector('h1');
@@ -31,7 +219,7 @@ function injectNautilusCurtainStyles() {
       align-items: center;
       justify-content: center;
       gap: 10px;
-      margin: 10px auto 16px;
+      margin: 8px auto 14px;
       padding: 13px 34px 15px;
       min-width: 190px;
       color: #f6e7c8;
@@ -168,6 +356,7 @@ function ensureBoardLayout() {
   }
   heading.textContent = GAME_TITLE;
   document.title = GAME_TITLE;
+  mountDynamicNovelPageTitle(heading);
 
   let statusEl = document.querySelector('#status');
   if (!statusEl) {
@@ -251,9 +440,10 @@ function ensureMenuTrigger(onToggle) {
     btn.type = 'button';
     btn.textContent = 'Menu';
     btn.setAttribute('aria-expanded', 'false');
-    const heading = document.querySelector('h1');
-    if (heading && heading.parentNode) {
-      heading.insertAdjacentElement('afterend', btn);
+    const titleBanner =
+      document.querySelector('#novel-page-title-3d') || document.querySelector('h1');
+    if (titleBanner && titleBanner.parentNode) {
+      titleBanner.insertAdjacentElement('afterend', btn);
     } else {
       document.body.prepend(btn);
     }
