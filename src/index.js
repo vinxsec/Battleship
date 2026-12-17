@@ -10,6 +10,16 @@ import { createNautilusMenu, GAME_PHASES } from './menu.js';
 import { mountWheelhouseBackground } from './wheelhouse.bg.js';
 import { createBoardThreeShipLayer } from './ship.renderer.js';
 
+const GAME_TITLE = 'Battleship: 20,000 Leagues Under the Sea × One Piece';
+
+function syncGameTitle() {
+  document.title = GAME_TITLE;
+  const heading = document.querySelector('h1');
+  if (heading && heading.textContent !== GAME_TITLE) {
+    heading.textContent = GAME_TITLE;
+  }
+}
+
 function injectNautilusCurtainStyles() {
   if (document.querySelector('#nautilus-curtain-styles')) return;
   const style = document.createElement('style');
@@ -154,9 +164,10 @@ function ensureBoardLayout() {
   let heading = main.querySelector('h1');
   if (!heading) {
     heading = document.createElement('h1');
-    heading.textContent = 'Battleship';
     main.appendChild(heading);
   }
+  heading.textContent = GAME_TITLE;
+  document.title = GAME_TITLE;
 
   let statusEl = document.querySelector('#status');
   if (!statusEl) {
@@ -519,6 +530,7 @@ window.nautilusMenu = nautilusMenu;
 
 function renderWithPortholes() {
   renderer.renderGame(game);
+  syncGameTitle();
   removeDuplicateControls();
   syncThreeShipLayers(game, playerShipLayer, enemyShipLayer);
 }
