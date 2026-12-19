@@ -1,4 +1,4 @@
-import { createShip } from './ship.js';
+import { createShip } from './ships/ship.js';
 
 const BOARD_SIZE = 10;
 
@@ -83,6 +83,31 @@ export function createGameboard() {
 
     get missedAttacks() {
       return missedAttacks.map((c) => ({ ...c }));
+    },
+
+    get placements() {
+      return placements.map(({ ship, coords }, index) => {
+        const first = coords[0];
+        const second = coords[1];
+        const orientation =
+          second && second.row === first.row ? 'horizontal' : 'vertical';
+
+        return {
+          id: `ship_${index}`,
+          ship,
+          row: first.row,
+          col: first.col,
+          length: ship.length,
+          hits: ship.hits,
+          sunk: ship.isSunk(),
+          orientation,
+          coords: coords.map((c) => ({ ...c })),
+        };
+      });
+    },
+
+    get ships() {
+      return placements.map(({ ship }) => ship);
     },
 
     getShipAt,

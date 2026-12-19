@@ -19,6 +19,10 @@ export default {
         test: /\.css$/i,
         use: ['style-loader', 'css-loader'],
       },
+      {
+        test: /\.glb$/i,
+        type: 'asset/resource',
+      },
     ],
   },
   plugins: [
@@ -27,7 +31,15 @@ export default {
     }),
   ],
   devServer: {
-    static: './dist',
+    static: [
+      {
+        directory: path.resolve(__dirname, 'dist'),
+      },
+      {
+        directory: path.resolve(__dirname, 'src/assets'),
+        publicPath: '/assets',
+      },
+    ],
     open: true,
   },
 };

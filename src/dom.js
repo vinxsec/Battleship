@@ -1,4 +1,4 @@
-import { extractVessels, renderFleetCanvas } from './ship.renderer.js';
+import { extractVessels, renderFleetCanvas } from './ships/ship.renderer.js';
 
 const BOARD_SIZE = 10;
 

@@ -4,11 +4,13 @@ import './style/chronicle.css';
 import './style/intro.overlay.css';
 
 import * as THREE from 'three';
+import nautilusGlbUrl from './assets/nautilus.glb';
 import { createGameController } from './game.controller.js';
 import { createDomRenderer } from './dom.js';
 import { createNautilusMenu, GAME_PHASES } from './menu.js';
-import { mountWheelhouseBackground } from './wheelhouse.bg.js';
-import { createBoardThreeShipLayer } from './ship.renderer.js';
+import { mountWheelhouseBackground } from './ships/wheelhouse.bg.js';
+import { createBoardThreeShipLayer } from './ships/ship.renderer.js';
+import { buildNautilusMesh } from './ships/nauti.js';
 
 const GAME_TITLE = 'Battleship: 20,000 Leagues Under the Sea × One Piece';
 
@@ -126,7 +128,7 @@ function mountDynamicNovelPageTitle(headingEl) {
   scene.add(keyLight);
 
   const pageTex = createNovelPageTexture(GAME_TITLE);
-  const pageGeo = new THREE.PlaneGeometry(6.2, 1.65, 48, 12);
+  const pageGeo = new THREE.PlaneGeometry(5.4, 1.45, 48, 12);
   const basePos = Float32Array.from(pageGeo.attributes.position.array);
 
   const pageMat = new THREE.MeshStandardMaterial({
@@ -145,12 +147,12 @@ function mountDynamicNovelPageTitle(headingEl) {
     metalness: 0.88,
     roughness: 0.25,
   });
-  const pinGeo = new THREE.SphereGeometry(0.055, 14, 14);
+  const pinGeo = new THREE.SphereGeometry(0.052, 14, 14);
   [
-    [-2.92, 0.68, 0.06],
-    [2.92, 0.68, 0.06],
-    [-2.92, -0.68, 0.06],
-    [2.92, -0.68, 0.06],
+    [-2.52, 0.58, 0.06],
+    [2.52, 0.58, 0.06],
+    [-2.52, -0.58, 0.06],
+    [2.52, -0.58, 0.06],
   ].forEach(([px, py, pz]) => {
     const pin = new THREE.Mesh(pinGeo, pinMat);
     pin.position.set(px, py, pz);
@@ -169,7 +171,6 @@ function mountDynamicNovelPageTitle(headingEl) {
   ro.observe(wrap);
   resizePage();
 
-  let rafId = null;
   const t0 = performance.now();
 
   function tick(now) {
@@ -179,24 +180,24 @@ function mountDynamicNovelPageTitle(headingEl) {
     for (let i = 0; i < attr.count; i++) {
       const bx = basePos[i * 3];
       const by = basePos[i * 3 + 1];
-      const edgeLift = Math.pow(Math.abs(bx) / 3.1, 2.2) * 0.1;
+      const edgeLift = Math.pow(Math.abs(bx) / 2.7, 2.2) * 0.08;
       const waveZ =
-        Math.sin(bx * 1.4 + t * 2.0) * 0.038 +
-        Math.cos(by * 2.5 - t * 1.5) * 0.018 +
+        Math.sin(bx * 1.4 + t * 2.0) * 0.035 +
+        Math.cos(by * 2.5 - t * 1.5) * 0.016 +
         edgeLift;
       attr.setXYZ(i, bx, by, waveZ);
     }
     attr.needsUpdate = true;
     pageGeo.computeVertexNormals();
 
-    pageMesh.rotation.y = Math.sin(t * 0.85) * 0.04;
+    pageMesh.rotation.y = Math.sin(t * 0.85) * 0.035;
     pageMesh.rotation.x = -0.04 + Math.cos(t * 1.1) * 0.015;
 
     renderer.render(scene, camera);
-    rafId = requestAnimationFrame(tick);
+    requestAnimationFrame(tick);
   }
 
-  rafId = requestAnimationFrame(tick);
+  requestAnimationFrame(tick);
   return wrap;
 }
 
@@ -251,7 +252,6 @@ function injectNautilusCurtainStyles() {
       transition: transform 180ms ease, box-shadow 220ms ease, filter 220ms ease;
     }
 
-    /* Brass curtain rod & finials */
     #nautilus-menu-toggle::before {
       content: "";
       position: absolute;
@@ -265,7 +265,6 @@ function injectNautilusCurtainStyles() {
       pointer-events: none;
     }
 
-    /* Gold bullion fringe along the bottom hem */
     #nautilus-menu-toggle::after {
       content: "";
       position: absolute;
@@ -407,28 +406,51 @@ function removeDuplicateControls() {
 
 function extractBoardShips(boardLike) {
   if (!boardLike) return [];
+  if (Array.isArray(boardLike.placements)) return boardLike;
   if (Array.isArray(boardLike)) return boardLike;
   if (Array.isArray(boardLike.ships)) return boardLike.ships;
   if (boardLike.ships instanceof Map) return Array.from(boardLike.ships.values());
+  if (boardLike.board) return extractBoardShips(boardLike.board);
+  if (boardLike.gameboard) return extractBoardShips(boardLike.gameboard);
   return [];
 }
 
 function syncThreeShipLayers(controller, playerLayer, enemyLayer) {
-  const playerShips = extractBoardShips(
-    controller.getPlayerShips?.() ??
-      controller.playerShips ??
-      controller.humanBoard ??
-      controller.playerBoard
-  );
-  const enemyShips = extractBoardShips(
-    controller.getRevealedEnemyShips?.() ??
-      controller.enemyShips ??
-      controller.aiBoard ??
-      controller.enemyBoard
-  );
+  const state = controller.getState?.() ?? controller.state ?? controller;
 
-  playerLayer?.syncShips(playerShips);
-  enemyLayer?.syncShips(enemyShips);
+  const playerSource =
+    controller.getPlayerBoard?.() ??
+    state?.human?.board ??
+    state?.human?.gameboard ??
+    state?.player?.board ??
+    state?.player?.gameboard ??
+    controller.humanBoard ??
+    controller.playerBoard ??
+    controller.getPlayerShips?.() ??
+    state?.human?.ships ??
+    state?.player?.ships ??
+    controller.playerShips;
+
+  const enemySource =
+    controller.getEnemyBoard?.() ??
+    state?.ai?.board ??
+    state?.ai?.gameboard ??
+    state?.enemy?.board ??
+    state?.enemy?.gameboard ??
+    controller.aiBoard ??
+    controller.enemyBoard ??
+    controller.getRevealedEnemyShips?.() ??
+    state?.ai?.ships ??
+    state?.enemy?.ships ??
+    controller.enemyShips;
+
+  playerLayer?.syncShips(extractBoardShips(playerSource), {
+    previewNautilus: true,
+    nautilusModelUrl: nautilusGlbUrl,
+  });
+  enemyLayer?.syncShips(extractBoardShips(enemySource), {
+    nautilusModelUrl: nautilusGlbUrl,
+  });
 }
 
 function ensureMenuTrigger(onToggle) {
@@ -448,7 +470,13 @@ function ensureMenuTrigger(onToggle) {
       document.body.prepend(btn);
     }
   }
-  btn.addEventListener('click', onToggle);
+  btn._nautilusToggleHandler = onToggle;
+  if (!btn.dataset.wired) {
+    btn.dataset.wired = 'true';
+    btn.addEventListener('click', () => {
+      btn._nautilusToggleHandler?.();
+    });
+  }
   return btn;
 }
 
@@ -495,12 +523,17 @@ function createNemoCarpetOverlay(onClose) {
     closeBtn.type = 'button';
     closeBtn.textContent = 'Draw Curtain';
     closeBtn.style.display = 'none';
-    closeBtn.addEventListener('click', onClose);
+    closeBtn.addEventListener('click', () => {
+      closeBtn._nautilusCloseHandler?.();
+    });
 
     document.body.append(carpet, closeBtn);
   }
 
   const closeBtn = document.querySelector('#nautilus-menu-close');
+  if (closeBtn) {
+    closeBtn._nautilusCloseHandler = onClose;
+  }
 
   function setCarpetOpen(open) {
     if (open) {
@@ -521,9 +554,16 @@ function createNemoCarpetOverlay(onClose) {
 
 const { playerBoardEl, enemyBoardEl, statusEl } = ensureBoardLayout();
 const wheelhouseBg = mountWheelhouseBackground();
-const playerShipLayer = createBoardThreeShipLayer(playerBoardEl, { gridSize: 10 });
-const enemyShipLayer = createBoardThreeShipLayer(enemyBoardEl, { gridSize: 10 });
+const shipLayerOptions = {
+  gridSize: 10,
+  nautilusModelUrl: nautilusGlbUrl,
+  buildNautilusMesh,
+};
+const playerShipLayer = createBoardThreeShipLayer(playerBoardEl, shipLayerOptions);
+const enemyShipLayer = createBoardThreeShipLayer(enemyBoardEl, shipLayerOptions);
 const game = createGameController();
+
+window.nautilusAssetUrl = nautilusGlbUrl;
 
 let nautilusMenu = null;
 let mountEl = null;
@@ -622,6 +662,9 @@ function mountThreeMenu(menuInstance) {
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     const elapsed = (now - startTime) / 1000;
     lastTime = now;
+
+    playerShipLayer?.update?.(dt, elapsed);
+    enemyShipLayer?.update?.(dt, elapsed);
 
     if (menuInstance.isOpen()) {
       menuInstance.update(dt, elapsed);
